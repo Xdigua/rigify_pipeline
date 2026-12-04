@@ -45,3 +45,14 @@ third_party/               依赖全套（mpfb 76MB / mmd_tools / vrm / cats / m
 
 GPL-3.0-or-later。`third_party/` 各组件保留原始许可（GPL-3.0 / MIT，见目录内文件）。
 资产产出物不受 GPL 约束；受约束的是插件代码本身的分发。
+
+## 推送到 GitHub
+
+本机 443 到 github.com 不可达，用 SSH：
+
+`powershell
+.\\push-over-ssh.ps1 -Repo "Xdigua/rigify_pipeline"            # 22 端口
+.\\push-over-ssh.ps1 -Repo "Xdigua/rigify_pipeline" -Port443   # 22 不稳时走 443
+`
+
+（需要先把 ~/.ssh/id_ed25519_dhplugin.pub 加到 GitHub 账号的 SSH keys。）
