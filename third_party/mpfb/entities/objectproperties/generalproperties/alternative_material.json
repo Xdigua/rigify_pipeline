@@ -1,0 +1,7 @@
+{
+    "type": "string",
+    "name": "alternative_material",
+    "description": "非默认时引用的材质",
+    "label": "备选材质",
+    "default": ""
+}

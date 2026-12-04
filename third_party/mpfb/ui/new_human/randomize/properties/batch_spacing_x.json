@@ -1,0 +1,9 @@
+{
+    "type": "float",
+    "name": "batch_spacing_x",
+    "description": "网格行中沿 X 轴方向角色之间以 Blender 单位计的距离",
+    "label": "X 间距",
+    "default": 1.0,
+    "min": 0.0,
+    "max": 1000.0
+}

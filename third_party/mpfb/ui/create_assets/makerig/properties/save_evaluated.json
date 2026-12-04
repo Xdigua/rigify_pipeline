@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "save_evaluated",
+    "description": "保存权重时，使用对所有修改器求值后的结果（这些修改器不得改变拓扑）",
+    "label": "保存求值结果",
+    "default": false
+}

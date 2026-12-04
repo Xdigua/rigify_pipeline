@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "feet_on_ground",
+    "description": "沿 Z 轴移动导入的角色，使基础网格的最低顶点落在 z=0 上。此操作不会考虑高跟鞋之类的服装",
+    "label": "将双脚放在地面上",
+    "default": true
+}

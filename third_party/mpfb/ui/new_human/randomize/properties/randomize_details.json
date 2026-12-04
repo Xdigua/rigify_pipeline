@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "randomize_details",
+    "description": "随机化所创建人体上有限数量的细节变形目标。关闭时不会应用任何细节变形目标",
+    "label": "随机化细节",
+    "default": true
+}

@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "create_normalmap",
+    "description": "为法线贴图创建占位符",
+    "label": "法线贴图",
+    "default": false
+}

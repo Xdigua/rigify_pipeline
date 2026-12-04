@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "create_node_visualization",
+    "description": "创建用于可视化 MakeHuman 属性的特殊节点",
+    "label": "节点可视化",
+    "default": false
+}

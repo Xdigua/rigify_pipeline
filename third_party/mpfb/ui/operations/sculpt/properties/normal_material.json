@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "normal_material",
+    "description": "创建一个带有空图像纹理节点的材质，适合用于烘焙法线贴图。这还会移除网格上已有的材质",
+    "label": "创建烘焙材质",
+    "default": true
+}

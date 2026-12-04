@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "eyes_randomize_alt_materials",
+    "description": "从眼睛资产的备选材质中随机挑选虹膜颜色。当眼睛材质为程序化时不起作用",
+    "label": "随机化备选材质",
+    "default": true
+}

@@ -1,0 +1,7 @@
+{
+    "type": "string",
+    "name": "head_strategy",
+    "description": "用于定位骨骼头部的策略",
+    "label": "头部策略",
+    "default": ""
+}

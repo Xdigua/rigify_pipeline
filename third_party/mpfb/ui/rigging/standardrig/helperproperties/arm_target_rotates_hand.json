@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "arm_target_rotates_hand",
+    "description": "旋转 IK 目标骨骼时，也旋转手部",
+    "label": "目标旋转手部",
+    "default": true
+}

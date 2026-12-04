@@ -1,0 +1,11 @@
+{
+    "type": "enum",
+    "name": "phenotype_breastsize",
+    "description": "胸部大小",
+    "label": "乳房大小",
+    "default": "maxcup",
+    "items": [
+        ["mincup", "Smaller", "Smaller", 1],
+        ["maxcup", "Larger", "Larger", 2]
+    ]
+}

@@ -1,0 +1,12 @@
+{
+    "type": "enum",
+    "name": "eye_parenting_strategy",
+    "description": "设置中央眼部骨骼父级应使用哪种策略？",
+    "label": "父子关系策略",
+    "default": "HEAD",
+    "items": [
+        ["NONE", "None", "Do not set parent", 0],
+        ["ROOT", "Root bone", "Root bone is parent of central eye bone", 1],
+        ["HEAD", "Head bone", "Head bone is parent of central eye bone", 2]
+    ]
+}

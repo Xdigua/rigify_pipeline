@@ -1,0 +1,7 @@
+{
+    "type": "float",
+    "name": "batch_area_x_min",
+    "description": "角色散布矩形区域的 X 下界（随机放置）",
+    "label": "X 最小值",
+    "default": -5.0
+}

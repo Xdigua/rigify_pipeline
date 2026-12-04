@@ -1,0 +1,8 @@
+{
+    "type": "string",
+    "name": "homepage",
+    "description": "服装的首页网址（如果有）。除了写入 mhclo 文件之外，几乎没有实际作用",
+    "label": "主页",
+    "default": "",
+    "aliases": ["MhMcHomepage"]
+}

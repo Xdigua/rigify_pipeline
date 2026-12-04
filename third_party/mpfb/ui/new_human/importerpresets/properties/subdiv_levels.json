@@ -1,0 +1,7 @@
+{
+    "type": "int",
+    "name": "subdiv_levels",
+    "description": "创建表面细分修改器时使用的细分级数",
+    "label": "细分级别",
+    "default": 1
+}

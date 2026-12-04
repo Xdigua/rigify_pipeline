@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "discrete_race",
+    "description": "启用后，会精确挑选一个人种并将其权重设为满值，而不是独立随机化三个人种权重再归一化",
+    "label": "离散种族",
+    "default": false
+}

@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "import_body_proxy",
+    "description": "从 MakeHuman 导入时导入人体代理（如果有）",
+    "label": "导入人体代理",
+    "default": true
+}

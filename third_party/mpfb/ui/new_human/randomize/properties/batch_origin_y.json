@@ -1,0 +1,7 @@
+{
+    "type": "float",
+    "name": "batch_origin_y",
+    "description": "网格中第一个人体的 Y 坐标。后续人体会相对于此点放置",
+    "label": "第一个人体 Y",
+    "default": 0.0
+}

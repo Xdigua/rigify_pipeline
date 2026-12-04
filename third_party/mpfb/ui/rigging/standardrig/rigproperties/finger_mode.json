@@ -1,0 +1,7 @@
+{
+    "type": "string",
+    "name": "finger_mode",
+    "description": "手指处于哪种模式（FK/IK）",
+    "label": "手指模式",
+    "default": ""
+}

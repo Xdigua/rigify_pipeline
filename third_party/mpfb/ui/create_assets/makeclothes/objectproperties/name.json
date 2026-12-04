@@ -1,0 +1,8 @@
+{
+    "type": "string",
+    "name": "name",
+    "description": "该资产的名称。为资产库自动生成文件名时会使用它。它也会写入 mhclo，并用于例如从 MakeHuman 导出等场景",
+    "label": "名称",
+    "default": "new_clothes",
+    "aliases": ["MhClothesName"]
+}

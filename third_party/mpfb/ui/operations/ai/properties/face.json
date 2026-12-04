@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "face",
+    "description": "同时为面部填充坐标",
+    "label": "面部",
+    "default": false
+}

@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "match_gender",
+    "description": "只挑选名称与随机性别（女/男）匹配的皮肤",
+    "label": "匹配性别",
+    "default": false
+}

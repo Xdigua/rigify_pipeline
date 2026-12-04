@@ -1,0 +1,9 @@
+{
+    "type": "float",
+    "name": "highconfidence",
+    "description": "用于确定映射的置信度",
+    "label": "高置信度",
+    "default": 0.8,
+    "max": 1.0,
+    "min": 0.01
+}

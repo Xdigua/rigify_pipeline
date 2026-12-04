@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "create_emissionStrengthMap",
+    "description": "为自发光强度贴图创建占位符",
+    "label": "自发光强度贴图",
+    "default": false
+}

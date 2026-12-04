@@ -1,0 +1,11 @@
+{
+    "type": "enum",
+    "name": "asset_material_type",
+    "description": "随机化的身体部件（除眼睛外的全部部件）应使用哪种材质？",
+    "label": "资产材质",
+    "default": "MAKESKIN",
+    "items": [
+        ["GAMEENGINE", "GameEngine (PBR)", "Use a simplistic PBR-style material, without any procedural aspects at all. This is geared towards export to external applications.", 1],
+        ["MAKESKIN", "MakeSkin (PBR)", "Use a PBR-style material, relying mostly on image textures and with few procedural aspects. This supports more of the general PBR model than the GameEngine material.", 2]
+    ]
+}

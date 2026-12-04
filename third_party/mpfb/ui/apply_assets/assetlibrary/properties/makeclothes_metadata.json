@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "makeclothes_metadata",
+    "description": "根据 MHCLO 文件的内容为对象设置 MakeClothes 专用元数据。仅当你打算在 MakeClothes 中处理该服装时才需要此项",
+    "label": "MakeClothes 元数据",
+    "default": false
+}

@@ -1,0 +1,7 @@
+{
+    "type": "string",
+    "name": "homepage",
+    "description": "资产首页或来源页面的网址",
+    "label": "主页",
+    "default": ""
+}

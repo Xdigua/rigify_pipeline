@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "call_fbx",
+    "description": "创建完人物后打开 FBX 导出对话框",
+    "label": "打开 FBX 对话框",
+    "default": true
+}

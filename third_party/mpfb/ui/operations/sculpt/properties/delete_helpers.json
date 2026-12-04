@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "delete_helpers",
+    "description": "删除辅助几何体。如果未勾选，则保留辅助几何体，遮罩修改器也不改动（如果存在）",
+    "label": "删除辅助几何体",
+    "default": true
+}

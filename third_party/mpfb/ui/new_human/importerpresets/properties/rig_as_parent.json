@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "import_rig",
+    "description": "导入骨架。这要求你已在 MakeHuman 中选中一个骨架",
+    "label": "导入骨架",
+    "default": true
+}

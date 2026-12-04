@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "firstframe",
+    "description": "同时添加第一帧与第二帧之间的移动距离",
+    "label": "优先包含",
+    "default": false
+}

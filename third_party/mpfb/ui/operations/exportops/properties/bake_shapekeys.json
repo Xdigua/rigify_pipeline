@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "bake_shapekeys",
+    "description": "如果保留基础网格，则烘焙所有与建模相关的形态键。作为导出流程一部分应用的视位和面部单元形态键会被保留",
+    "label": "烘焙建模形态键",
+    "default": true
+}

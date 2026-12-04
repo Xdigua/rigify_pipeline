@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "rig_save_rigify",
+    "description": "随骨架一起保存 Rigify 层数据",
+    "label": "保存 Rigify 层",
+    "default": false
+}

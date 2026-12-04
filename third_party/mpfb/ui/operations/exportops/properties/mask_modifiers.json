@@ -1,0 +1,12 @@
+{
+    "type": "enum",
+    "name": "mask_modifiers",
+    "description": "如果保留基础网格，则对遮罩修改器使用此策略",
+    "label": "遮罩修改器",
+    "default": "KEEP",
+    "items":     [
+            ["KEEP", "Keep all mask modifiers", "Keep mask modifiers"],
+            ["REMOVE", "Remove mask modifiers", "Remove mask modifiers"],
+            ["BAKE", "Bake mask modifiers", "Bake mask modifiers"]
+        ]
+}

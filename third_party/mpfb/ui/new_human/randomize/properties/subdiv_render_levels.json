@@ -1,0 +1,8 @@
+{
+    "type": "int",
+    "name": "subdiv_render_levels",
+    "description": "表面细分修改器的渲染级别。视图级别始终为 0",
+    "label": "渲染细分级别",
+    "default": 1,
+    "min": 0
+}

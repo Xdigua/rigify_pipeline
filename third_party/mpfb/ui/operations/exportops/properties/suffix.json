@@ -1,0 +1,7 @@
+{
+    "type": "string",
+    "name": "suffix",
+    "description": "要添加到每个对象副本名称中的字符串",
+    "label": "后缀",
+    "default": "_export_copy"
+}

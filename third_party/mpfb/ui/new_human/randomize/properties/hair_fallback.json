@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "hair_fallback",
+    "description": "如果性别筛选后没有匹配的头发，则放弃性别筛选、照常挑选。资产包、包含和排除筛选始终不放宽",
+    "label": "无匹配时放宽筛选条件",
+    "default": true
+}

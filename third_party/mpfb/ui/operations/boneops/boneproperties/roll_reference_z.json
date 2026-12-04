@@ -1,0 +1,7 @@
+{
+    "type": "vector_location",
+    "name": "roll_reference_z",
+    "description": "骨骼 Z 轴的参考向量",
+    "label": "参考 Z",
+    "default": [0.0, 0.0, 0.0]
+}

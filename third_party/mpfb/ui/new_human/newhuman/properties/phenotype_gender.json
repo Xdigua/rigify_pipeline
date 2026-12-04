@@ -1,0 +1,12 @@
+{
+    "type": "enum",
+    "name": "phenotype_gender",
+    "description": "创建人体的性别",
+    "label": "性别",
+    "default": "neutral",
+    "items": [
+        ["neutral", "Neutral", "Neutral", 0],
+        ["male", "Male", "Male", 1],
+        ["female", "Female", "Female", 2]
+    ]
+}

@@ -1,0 +1,12 @@
+{
+    "type": "enum",
+    "name": "check_zip",
+    "description": "如果 zip 文件看起来不像有效的资产包，应采取什么操作。这主要发生在有人用 Safari 下载了 zip、它被自动解包，然后用不同的目录结构重新打包并尝试安装重打包版本时",
+    "label": "压缩包无效时",
+    "default": "BLOCK",
+    "items": [
+        ["BLOCK", "Refuse to install", "Refuse to install a zip file which looks as if it is broken", 1],
+        ["INSTALL", "Install anyway", "Install the zip as is anyway", 2],
+        ["FIX", "Try to fix (not recommended)", "Make a spirited attempt at fixing the zip. There is no guarrantee this will work except in the simplest cases", 3]
+    ]
+}

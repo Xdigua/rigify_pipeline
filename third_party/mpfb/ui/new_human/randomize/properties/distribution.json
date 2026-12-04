@@ -1,0 +1,13 @@
+{
+    "type": "enum",
+    "name": "distribution",
+    "description": "围绕中性值抽取数值时使用的概率分布。此选择适用于所有随机化属性",
+    "label": "分布",
+    "default": "bell",
+    "items": [
+        ["flat", "Flat", "Uniform: every value in the deviation range is equally likely", 1],
+        ["bell", "Bell", "Normal distribution: values near the neutral value are more likely", 2],
+        ["pyramid", "Pyramid", "Triangular distribution: a softer bias towards the neutral value", 3],
+        ["peak", "Peak", "Laplace distribution: a strong bias towards the neutral value", 4]
+    ]
+}

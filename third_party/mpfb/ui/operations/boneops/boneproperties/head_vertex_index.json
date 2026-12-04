@@ -1,0 +1,7 @@
+{
+    "type": "int",
+    "name": "head_vertex_index",
+    "description": "头部顶点的索引",
+    "label": "头部顶点",
+    "default": -1
+}

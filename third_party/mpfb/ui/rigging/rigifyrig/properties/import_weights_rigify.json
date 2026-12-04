@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "import_weights_rigify",
+    "description": "同时导入权重并建立对应的顶点组",
+    "label": "导入权重",
+    "default": true
+}

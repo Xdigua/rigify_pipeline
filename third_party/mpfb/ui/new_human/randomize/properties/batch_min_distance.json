@@ -1,0 +1,9 @@
+{
+    "type": "float",
+    "name": "batch_min_distance",
+    "description": "散布角色之间以 Blender 单位计的最小距离。设为 0 则允许任意重叠（仅随机放置）",
+    "label": "最小距离",
+    "default": 0.0,
+    "min": 0.0,
+    "max": 1000.0
+}

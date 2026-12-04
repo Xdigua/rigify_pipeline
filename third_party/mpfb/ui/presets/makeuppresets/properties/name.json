@@ -1,0 +1,7 @@
+{
+    "type": "string",
+    "name": "name",
+    "description": "要保存的妆容预设名称",
+    "label": "预设名称",
+    "default": ""
+}

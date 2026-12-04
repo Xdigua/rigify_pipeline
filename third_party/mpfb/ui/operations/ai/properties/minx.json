@@ -1,0 +1,7 @@
+{
+    "type": "float",
+    "name": "minx",
+    "description": "包围盒的最小 X",
+    "label": "最小 X",
+    "default": -1.0
+}

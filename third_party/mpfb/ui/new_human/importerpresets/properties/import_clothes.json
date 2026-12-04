@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "import_clothes",
+    "description": "导入选中的服装（如果有）",
+    "label": "导入服装",
+    "default": true
+}

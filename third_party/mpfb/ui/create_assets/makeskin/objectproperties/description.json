@@ -1,0 +1,8 @@
+{
+    "type": "string",
+    "name": "description",
+    "description": "材质的描述。除了被写入 mhmat 文件之外，几乎没有实际作用",
+    "label": "描述",
+    "default": "",
+    "aliases": ["MhMsDescription"]
+}

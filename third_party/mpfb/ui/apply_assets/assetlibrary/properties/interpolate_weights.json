@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "interpolate_weights",
+    "description": "尝试对人物的权重进行插值，以便为导入的服装生成权重",
+    "label": "插值权重",
+    "default": true
+}

@@ -1,0 +1,11 @@
+{
+    "type": "enum",
+    "name": "facial_assets",
+    "description": "为你的角色挑选胡须资产",
+    "label": "胡须",
+    "default": "wild_beard",
+    "items": [
+        ["wild_beard", "Wild beard", "Wild uncared full beard", 1],
+        ["wild_moustache", "Wild moustache", "Wild uncared moustache to chin", 2]
+    ]
+}

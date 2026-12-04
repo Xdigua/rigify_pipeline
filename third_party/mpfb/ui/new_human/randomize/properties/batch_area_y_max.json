@@ -1,0 +1,7 @@
+{
+    "type": "float",
+    "name": "batch_area_y_max",
+    "description": "角色散布矩形区域的 Y 上界（随机放置）",
+    "label": "Y 最大值",
+    "default": 5.0
+}

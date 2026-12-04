@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "interpolate",
+    "description": "把视位和面部单元插值到身体部位与头发的子网格",
+    "label": "插值视位和面部单元",
+    "default": false
+}

@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "import_weights",
+    "description": "尝试导入服装对象自带的权重文件（如果有），它将替换插值得到的顶点组",
+    "label": "导入权重",
+    "default": true
+}

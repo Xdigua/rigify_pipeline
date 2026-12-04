@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "match_age",
+    "description": "只挑选名称与随机年龄（婴儿、儿童、青年、中年、老年）匹配的皮肤",
+    "label": "匹配年龄",
+    "default": false
+}

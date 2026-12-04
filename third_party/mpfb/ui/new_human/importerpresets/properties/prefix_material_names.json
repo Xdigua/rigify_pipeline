@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "prefix_material_names",
+    "description": "将角色名称作为导入过程中创建的所有材质名称的前缀",
+    "label": "为材质名称加前缀",
+    "default": true
+}

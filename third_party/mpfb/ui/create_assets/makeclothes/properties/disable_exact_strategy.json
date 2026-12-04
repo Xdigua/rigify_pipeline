@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "disable_exact_strategy",
+    "description": "阻止 MakeClothes 将顶点完全重合作为匹配策略。对于点密集的网格很有用，因为其中的意外完全重合会产生错误结果。",
+    "label": "禁用精确顶点匹配",
+    "default": false
+}

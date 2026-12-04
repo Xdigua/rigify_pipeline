@@ -1,0 +1,42 @@
+# 已应用：MCP 接线加固记录（2026-12-04 01:05）
+
+**状态**：✅ 已应用到 `E:\DH_Plugin\mcp-blender\cordis.patch.yml`
+**备份**：`cordis.patch.yml.bak-20261204_010457`（同目录，回滚直接覆盖回去）
+
+## 改了什么
+
+| 项 | 原值 | 现值 | 为什么 |
+|---|---|---|---|
+| 版本 | `mcp-for-blender`（浮动） | `mcp-for-blender==2.4.1` | 上游 2026-12-01 发布；不钉则行为漂移且无法回退 |
+| 连接地址 | `localhost` | `127.0.0.1` | 避免解析到 `::1` 或被代理接管 |
+| 启动超时 | 180000 | 120000 | 首次下载依赖用不到 3 分钟，超时太久反而掩盖失败 |
+| 重连 | 默认（10 次 / 退避至 30s） | 3 次 / 退避至 15s | Blender 常关着，默认策略会长期空转 |
+| 遥测 | `DISABLE_TELEMETRY=true` | 不变 | 内容采集需显式 opt-in（等于授权训练），保持关闭 |
+| `failOnStartupError` | false | 不变 | 语义是"初始连接失败时让插件激活失败"；保持 false，由 `blender-mcp-gate` 技能在会话内显式判定 |
+
+## 生效需要两步
+
+1. **重启 DSH**（profile 配置在启动时读取）→ 首次会下载 2.4.1（需要网络）。
+2. **对齐插件协议**：当前 addon 是 **protocol 16**，2.4.1 期望 **17**。
+   ```powershell
+   uvx --python 3.11 mcp-for-blender==2.4.1 install-addon
+   ```
+   然后在 Blender：`Preferences → Add-ons → 禁用再启用 'Interface: MCP for Blender'`（或重启 Blender）→ N 面板 → `Start MCP Server`。
+
+## 验证（重启后跑一遍）
+
+```
+get_addon_status()
+```
+看三项：`up_to_date` 应为 `true`、`protocol_version` 应为 `17`、`source` 应为 `"native"`。
+
+> 若 `up_to_date=false` 且 `protocol_version<17`：说明第 2 步没做或 Blender 没重启，此时**只做只读操作**，不要跑写脚本。
+
+## 回滚
+
+```powershell
+Copy-Item 'E:\DH_Plugin\mcp-blender\cordis.patch.yml.bak-20261204_010457' `
+          'E:\DH_Plugin\mcp-blender\cordis.patch.yml' -Force
+```
+
+回滚后同样需要重启 DSH 才生效。

@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "extra_vertex_groups",
+    "description": "为身体指定额外顶点组，例如关节辅助组和已命名的身体区域",
+    "label": "额外顶点组",
+    "default": true
+}

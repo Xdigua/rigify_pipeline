@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "visemes01",
+    "description": "把 visemes01（Microsoft/SSML 标准，22 个形状）形态键以零权重加载到基础网格",
+    "label": "加载 visemes01（Microsoft）",
+    "default": false
+}

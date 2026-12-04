@@ -1,0 +1,12 @@
+{
+    "type": "enum",
+    "name": "subdiv_modifiers",
+    "description": "如果保留基础网格，则对表面细分修改器使用此策略",
+    "label": "细分修改器",
+    "default": "KEEP",
+    "items":     [
+            ["KEEP", "Keep all subdiv modifiers", "Keep subdiv modifiers"],
+            ["REMOVE", "Remove subdiv modifiers", "Remove subdiv modifiers"],
+            ["BAKE", "Bake subdiv modifiers", "Bake subdiv modifiers"]
+        ]
+}

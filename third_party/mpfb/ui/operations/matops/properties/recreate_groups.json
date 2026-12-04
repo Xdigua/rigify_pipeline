@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "recreate_groups",
+    "description": "创建材质之前，主动清除所有可能与新材质节点结构冲突的节点组。警告：这会破坏使用这些节点组的现有材质",
+    "label": "重新创建顶点组",
+    "default": true
+}

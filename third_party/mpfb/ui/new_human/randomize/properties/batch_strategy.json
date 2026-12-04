@@ -1,0 +1,11 @@
+{
+    "type": "enum",
+    "name": "batch_strategy",
+    "description": "生成的角色如何放置在场景中",
+    "label": "放置",
+    "default": "GRID",
+    "items": [
+        ["GRID", "Grid", "Lay the characters out on a regular grid", 1],
+        ["RANDOM", "Random within area", "Scatter the characters at random positions within a rectangle", 2]
+    ]
+}

@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "mask_helpers",
+    "description": "添加一个遮罩修改器，用于隐藏辅助几何体",
+    "label": "遮罩辅助几何体",
+    "default": true
+}

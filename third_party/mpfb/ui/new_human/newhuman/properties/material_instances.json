@@ -1,0 +1,12 @@
+{
+    "type": "enum",
+    "name": "material_instances",
+    "description": "你可以选择为身体上的一系列顶点组（例如嘴唇和指甲）各分配一份皮肤材质副本。例如增强皮肤的教程中就使用了这种做法。但它会与妆容工具等产生冲突",
+    "label": "材质实例",
+    "default": "ENHANCED",
+    "items": [
+        ["NEVER", "Don't create", "Do not create material instances, no matter the skin material model", 1],
+        ["ENHANCED", "If enhanced", "Create material instances if the skin material model is 'enhanced'", 2],
+        ["ENHANCEDMS", "If enhanced or makeskin", "Create material instances if the skin material model is 'enhanced' or 'makeskin'", 3]
+    ]
+}

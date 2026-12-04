@@ -1,0 +1,7 @@
+{
+    "type": "float",
+    "name": "cupsize",
+    "description": "胸部罩杯尺寸。男性角色设为 0.5 以外的值会显得奇怪",
+    "label": "罩杯尺寸",
+    "default": 0.5
+}

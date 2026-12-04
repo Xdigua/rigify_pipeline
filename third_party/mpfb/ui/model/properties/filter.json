@@ -1,0 +1,7 @@
+{
+    "type": "string",
+    "name": "filter",
+    "description": "只显示名称中包含此词的变形目标",
+    "label": "筛选词",
+    "default": ""
+}

@@ -1,0 +1,7 @@
+{
+    "type": "float",
+    "name": "proportions",
+    "description": "角色身材比例：0.0 为宽臀窄肩，1.0 为宽肩窄臀",
+    "label": "比例",
+    "default": 0.5
+}

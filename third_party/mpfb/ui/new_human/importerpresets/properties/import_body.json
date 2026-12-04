@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "import_body",
+    "description": "从 MakeHuman 导入时导入人体（基础网格）。如果打算使用人体代理，可以考虑取消勾选此项",
+    "label": "导入人体",
+    "default": true
+}

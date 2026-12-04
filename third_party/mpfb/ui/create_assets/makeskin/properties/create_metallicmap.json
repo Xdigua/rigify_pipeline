@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "create_metallicmap",
+    "description": "为金属度贴图创建占位符",
+    "label": "金属度贴图",
+    "default": false
+}

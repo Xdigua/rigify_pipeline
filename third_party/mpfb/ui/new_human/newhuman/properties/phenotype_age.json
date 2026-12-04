@@ -1,0 +1,13 @@
+{
+    "type": "enum",
+    "name": "phenotype_age",
+    "description": "创建人体的年龄",
+    "label": "年龄",
+    "default": "young",
+    "items": [
+        ["old", "Old", "Old", 1],
+        ["young", "Young", "Young", 2],
+        ["child", "Child", "Child", 3],
+        ["baby", "Baby", "Baby", 4]
+    ]
+}

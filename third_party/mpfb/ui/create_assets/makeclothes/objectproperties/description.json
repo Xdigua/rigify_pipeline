@@ -1,0 +1,8 @@
+{
+    "type": "string",
+    "name": "description",
+    "description": "这些服装的描述。除了被写入 mhclo 文件之外，几乎没有实际作用",
+    "label": "描述",
+    "default": "",
+    "aliases": ["MhClothesDesc"]
+}

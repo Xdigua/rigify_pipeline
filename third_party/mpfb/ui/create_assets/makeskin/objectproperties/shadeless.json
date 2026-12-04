@@ -1,0 +1,8 @@
+{
+    "type": "boolean",
+    "name": "shadeless",
+    "description": "该材质是否无光照。你大概不会需要这个",
+    "label": "无光照",
+    "default": false,
+    "aliases": ["MhMsShadeless"]
+}

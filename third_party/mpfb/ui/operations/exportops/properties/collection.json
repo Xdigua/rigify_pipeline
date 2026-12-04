@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "collection",
+    "description": "创建一个新集合 “export copy”（如果尚不存在），并把副本放入其中",
+    "label": "创建集合",
+    "default": true
+}

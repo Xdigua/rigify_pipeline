@@ -1,0 +1,7 @@
+{
+    "type": "string",
+    "name": "description",
+    "description": "用一两句话描述该表情，适合作为悬停提示显示",
+    "label": "描述",
+    "default": ""
+}

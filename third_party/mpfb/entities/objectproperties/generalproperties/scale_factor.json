@@ -1,0 +1,8 @@
+{
+    "type": "float",
+    "name": "scale_factor",
+    "description": "对象导入/创建时使用的缩放",
+    "label": "缩放系数",
+    "default": 1.0,
+    "aliases": ["MhScaleFactor"]
+}

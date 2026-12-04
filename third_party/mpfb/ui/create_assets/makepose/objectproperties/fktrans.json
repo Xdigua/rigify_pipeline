@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "fktrans",
+    "description": "允许 FK 骨骼位移",
+    "label": "FK 骨骼位移",
+    "default": false
+}

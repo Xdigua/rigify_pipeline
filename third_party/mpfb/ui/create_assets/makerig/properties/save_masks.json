@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "save_masks",
+    "description": "保存权重时，保存所有以“mhmask-”开头的顶点组",
+    "label": "保存遮罩",
+    "default": true
+}

@@ -1,0 +1,7 @@
+{
+    "type": "string",
+    "name": "preselect_group",
+    "description": "编辑模式下默认应选中的顶点组名称。这会对基础网格和代理同时生效。如果使用了材质槽，名称中包含该组的材质槽会被标记为活动槽",
+    "label": "预选顶点组",
+    "default": "body"
+}

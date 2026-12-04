@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "collections_as_children",
+    "description": "把新集合创建为当前活动集合的子集合",
+    "label": "集合作为子级",
+    "default": false
+}

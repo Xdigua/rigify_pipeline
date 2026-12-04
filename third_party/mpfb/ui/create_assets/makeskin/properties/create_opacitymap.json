@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "create_opacitymap",
+    "description": "为不透明度贴图创建占位符。请注意，MakeHuman 使用的是漫反射贴图的 alpha 通道，而不是单独的不透明度贴图",
+    "label": "不透明度贴图",
+    "default": false
+}

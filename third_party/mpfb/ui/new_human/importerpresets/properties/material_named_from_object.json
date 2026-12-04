@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "material_named_from_object",
+    "description": "根据材质所在的物体为创建的材质命名。例如为 long01 头发网格创建的材质命名为 “long01”",
+    "label": "以对象名称命名材质",
+    "default": true
+}

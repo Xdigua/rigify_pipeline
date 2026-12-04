@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "prefix_object_names",
+    "description": "将角色名称作为导入过程中创建的所有对象名称的前缀",
+    "label": "为对象名称加前缀",
+    "default": true
+}

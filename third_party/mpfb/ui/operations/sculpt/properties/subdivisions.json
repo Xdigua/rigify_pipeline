@@ -1,0 +1,9 @@
+{
+    "type": "int",
+    "name": "subdivisions",
+    "description": "设置多级精度修改器时，应有多少级细分？如果需先配置多级精度设置，请保持为 0",
+    "label": "细分",
+    "default": 3,
+    "min": 0,
+    "max": 5
+}

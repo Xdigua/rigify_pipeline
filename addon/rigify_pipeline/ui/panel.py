@@ -1,0 +1,331 @@
+# -*- coding: utf-8 -*-
+"""ui/panel.py —— 无编号版面板：按用途分成 6 段，只有控件。
+
+设计：
+    建模     来源 / 生成 / 整理
+    体型     宏参数 + 按部位的身体滑条
+    捏脸     按部位的面部滑条 + 批量操作
+    绑定     控制骨架 / 显示 / 物理
+    权重     体检 + 一键链 + 单步 + 形变补正
+    终检     跑终检
+
+约定：
+    * 标题里不写序号、不写提示、不写报错；
+    * 每块各自 try/except，一块出问题不影响同面板其它控件（错误只进控制台）；
+    * 默认只展开「建模」，其余折叠，避免侧栏一打开就是一屏滑条。
+"""
+
+import bpy
+import traceback
+
+CATEGORY = "管线"
+
+
+def _safe(fn, box, label):
+    try:
+        fn(box)
+    except Exception:                                  # noqa: BLE001
+        print(f"[panel:{label}] 绘制失败：")
+        traceback.print_exc()
+
+
+def _lr_items(items, drawn):
+    """把 _L/_R 成对条目合成一行（返回 [(左侧条目, 右侧条目|None)]）。"""
+    out, i = [], 0
+    while i < len(items):
+        e = items[i]
+        key = e["key"]
+        if key in drawn:
+            i += 1
+            continue
+        if (key.endswith("_L") and i + 1 < len(items)
+                and items[i + 1]["key"] == key[:-2] + "_R"):
+            out.append((e, items[i + 1]))
+            drawn.add(items[i + 1]["key"])
+            i += 2
+            continue
+        out.append((e, None))
+        i += 1
+    return out
+
+
+def _pair_title(label):
+    """「左臂肌肉」→「臂肌肉」：成对滑条共用的小标题。"""
+    for pre in ("左", "右"):
+        if label.startswith(pre):
+            return label[1:]
+    return label
+
+
+def _draw_sliders(box, sc, items, drawn):
+    for left, right in _lr_items(items, drawn):
+        if right is None:
+            box.prop(sc, "rp_model_" + left["key"], text=left["label"], slider=True)
+            continue
+        # 成对：先写清调什么，再并排放左右两个滑条
+        box.label(text=_pair_title(left["label"]))
+        row = box.row(align=True)
+        row.prop(sc, "rp_model_" + left["key"], text="左", slider=True)
+        row.prop(sc, "rp_model_" + right["key"], text="右", slider=True)
+
+
+class RP_PT_main(bpy.types.Panel):
+    bl_label = "管线工具"
+    bl_idname = "RP_PT_main"
+    bl_space_type = 'VIEW_3D'
+    bl_region_type = 'UI'
+    bl_category = CATEGORY
+
+    def draw(self, context):
+        pass
+
+
+# ---------------------------------------------------------------- 建模
+class RP_PT_model(bpy.types.Panel):
+    bl_label = "建模"
+    bl_idname = "RP_PT_model"
+    bl_parent_id = "RP_PT_main"
+    bl_order = 1
+    bl_space_type = 'VIEW_3D'
+    bl_region_type = 'UI'
+    bl_category = CATEGORY
+
+    def draw(self, context):
+        sc = context.scene
+        col = self.layout.column(align=True)
+
+        def _source(box):
+            box.prop(sc, "rp_model_source", text="来源")
+            if sc.rp_model_source == "asset":
+                box.prop(sc, "rp_asset_path", text=".blend")
+            box.prop(sc, "rp_model_mode", text="模式")
+            box.operator("rp.model_sources", text="列出可用来源", icon='FILEBROWSER')
+
+        def _generate(box):
+            op = box.operator("rp.make_vrm_human", text="★ 生成 / 导入模型", icon='MESH_DATA')
+            op.mode = sc.rp_model_mode
+            op.source = sc.rp_model_source
+            op.gender = sc.rp_model_gender
+            op.muscle = sc.rp_model_muscle
+            op.weight = sc.rp_model_weight
+            op.height = sc.rp_model_height
+            op.age = sc.rp_model_age
+            op.race = sc.rp_model_race
+            op.cupsize = sc.rp_model_cupsize
+            op.asset_path = sc.rp_asset_path
+
+        def _convert(box):
+            row = box.row(align=True)
+            row.operator("rp.split_materials", text="拆材质", icon='MATERIAL')
+            row.operator("rp.clean_white_model", text="白模清理", icon='BRUSH_DATA')
+            box.operator("rp.make_mmd_model", text="转 MMD 标准骨", icon='EXPORT')
+
+        _safe(_source, col.box(), "来源")
+        _safe(_generate, col.box(), "生成")
+        _safe(_convert, col.box(), "整理")
+
+
+# ---------------------------------------------------------------- 体型
+class RP_PT_body(bpy.types.Panel):
+    bl_label = "体型"
+    bl_idname = "RP_PT_body"
+    bl_parent_id = "RP_PT_main"
+    bl_order = 2
+    bl_options = {"DEFAULT_CLOSED"}
+    bl_space_type = 'VIEW_3D'
+    bl_region_type = 'UI'
+    bl_category = CATEGORY
+
+    def draw(self, context):
+        from ..ops import phenotype_catalog as CAT
+        sc = context.scene
+        female = sc.rp_model_gender == "female"
+        col = self.layout.column(align=True)
+
+        def _base(box):
+            box.prop(sc, "rp_model_gender", text="性别")
+            if female:
+                box.prop(sc, "rp_model_cupsize", text="胸部", slider=True)
+            r1 = box.row(align=True)
+            r1.prop(sc, "rp_model_muscle", text="肌肉", slider=True)
+            r1.prop(sc, "rp_model_weight", text="体重", slider=True)
+            r2 = box.row(align=True)
+            r2.prop(sc, "rp_model_height", text="身高", slider=True)
+            r2.prop(sc, "rp_model_age", text="年龄", slider=True)
+            box.prop(sc, "rp_model_race", text="人种")
+
+        _safe(_base, col.box(), "体型/基础")
+
+        drawn = set()
+        for group in CAT.GROUPS:
+            items = CAT.entries(group, female, face=False)
+            if not items:
+                continue
+            box = col.box()
+            box.label(text=group)
+            _safe(lambda b, it=items, g=group: _draw_sliders(b, sc, it, drawn), box, f"体型/{group}")
+
+
+# ---------------------------------------------------------------- 捏脸
+class RP_PT_face(bpy.types.Panel):
+    bl_label = "捏脸"
+    bl_idname = "RP_PT_face"
+    bl_parent_id = "RP_PT_main"
+    bl_order = 3
+    bl_options = {"DEFAULT_CLOSED"}
+    bl_space_type = 'VIEW_3D'
+    bl_region_type = 'UI'
+    bl_category = CATEGORY
+
+    def draw(self, context):
+        from ..ops import phenotype_catalog as CAT
+        sc = context.scene
+        col = self.layout.column(align=True)
+
+        def _batch(box):
+            row = box.row(align=True)
+            row.operator("rp.face_reset", text="全部归 0.5", icon='LOOP_BACK')
+            row.operator("rp.face_mirror", text="左 → 右", icon='MOD_MIRROR')
+
+        _safe(_batch, col.box(), "捏脸/批量")
+
+        drawn = set()
+        for group in CAT.FACE_GROUPS:
+            items = CAT.entries(group, face=True)
+            if not items:
+                continue
+            box = col.box()
+            box.label(text=group)
+            _safe(lambda b, it=items, g=group: _draw_sliders(b, sc, it, drawn), box, f"捏脸/{group}")
+
+
+# ---------------------------------------------------------------- 绑定
+class RP_PT_rig(bpy.types.Panel):
+    bl_label = "绑定"
+    bl_idname = "RP_PT_rig"
+    bl_parent_id = "RP_PT_main"
+    bl_order = 4
+    bl_options = {"DEFAULT_CLOSED"}
+    bl_space_type = 'VIEW_3D'
+    bl_region_type = 'UI'
+    bl_category = CATEGORY
+
+    def draw(self, context):
+        sc = context.scene
+        col = self.layout.column(align=True)
+
+        def _rig(box):
+            row = box.row(align=True)
+            row.prop(sc, "rp_rig_tier", text="规模")
+            row.prop(sc, "rp_rig_gap", text="间距")
+            adv = box.box()
+            adv.prop(sc, "rp_rig_custom", text="自定义")
+            row2 = adv.row(align=True)
+            row2.enabled = sc.rp_rig_custom
+            row2.prop(sc, "rp_rig_fingers", text="手指")
+            row2.prop(sc, "rp_rig_jiggle", text="抖动")
+            row2.prop(sc, "rp_rig_physics", text="物理")
+            op = box.operator("rp.build_rig", text="★ 建控制骨架", icon='BONE_DATA')
+            op.tier = sc.rp_rig_tier
+            op.gap = sc.rp_rig_gap
+            op.custom = sc.rp_rig_custom
+            op.fingers = sc.rp_rig_fingers
+            op.jiggle = sc.rp_rig_jiggle
+            op.physics = sc.rp_rig_physics
+
+        def _extra(box):
+            box.prop(sc, "rp_bone_view", text="显示")
+            op = box.operator("rp.add_physics_mmd", text="给选中骨加刚体", icon='PHYSICS')
+            op.preset, op.rigid_type = "selected", '1'
+
+        _safe(_rig, col.box(), "绑定/骨架")
+        _safe(_extra, col.box(), "绑定/其它")
+
+
+# ---------------------------------------------------------------- 权重
+class RP_PT_checks(bpy.types.Panel):
+    bl_label = "权重"
+    bl_idname = "RP_PT_checks"
+    bl_parent_id = "RP_PT_main"
+    bl_order = 5
+    bl_options = {"DEFAULT_CLOSED"}
+    bl_space_type = 'VIEW_3D'
+    bl_region_type = 'UI'
+    bl_category = CATEGORY
+
+    def draw(self, context):
+        sc = context.scene
+        col = self.layout.column(align=True)
+
+        def _check(box):
+            row = box.row(align=True)
+            row.prop(sc, "rp_check_mode", text="")
+            op = row.operator("rp.check_deform", text="★ 检查", icon='PLAY')
+            op.mode = sc.rp_check_mode
+            row2 = box.row(align=True)
+            row2.operator("rp.inspect_scene", text="场景", icon='SCENE_DATA')
+            row2.operator("rp.audit_actions", text="动作", icon='ACTION')
+            o = row2.operator("rp.mark_hotspots", text="热点", icon='MESH_UVSPHERE')
+            o.action = "create"
+
+        def _fix(box):
+            box.operator("rp.quick_fix_weights", text="★ 一键修权重", icon='PLAY')
+            row = box.row(align=True)
+            row.prop(sc, "rp_weight_step", text="")
+            op = row.operator("rp.weight_step", text="执行", icon='CHECKMARK')
+            op.step = sc.rp_weight_step
+            op = row.operator("rp.weight_step", text="预览", icon='ZOOM_IN')
+            op.step = sc.rp_weight_step
+            op.dry_run = True
+
+        def _correct(box):
+            row = box.row(align=True)
+            row.operator("rp.finger_corrective", text="建键", icon='ADD')
+            row.operator("rp.update_finger_corrective", text="写值", icon='FILE_REFRESH')
+            row.operator("rp.limb_corrective", text="肩肘膝", icon='BONE_DATA')
+
+        _safe(_check, col.box(), "权重/体检")
+        _safe(_fix, col.box(), "权重/修复")
+        _safe(_correct, col.box(), "权重/补正")
+
+
+# ---------------------------------------------------------------- 终检
+class RP_PT_preflight(bpy.types.Panel):
+    bl_label = "终检"
+    bl_idname = "RP_PT_preflight"
+    bl_parent_id = "RP_PT_main"
+    bl_order = 6
+    bl_options = {"DEFAULT_CLOSED"}
+    bl_space_type = 'VIEW_3D'
+    bl_region_type = 'UI'
+    bl_category = CATEGORY
+
+    def draw(self, context):
+        row = self.layout.box().row(align=True)
+        row.operator("rp.preflight", text="★ 跑终检", icon='CHECKMARK')
+        op = row.operator("rp.preflight", text="", icon='FILE_REFRESH')
+        op.refresh = True
+
+
+CLASSES = (RP_PT_main, RP_PT_model, RP_PT_body, RP_PT_face, RP_PT_rig,
+           RP_PT_checks, RP_PT_preflight)
+
+
+def _guard_draw(cls):
+    orig = cls.draw
+
+    def draw(self, context):
+        try:
+            orig(self, context)
+        except Exception as exc:                       # noqa: BLE001
+            box = self.layout.box()
+            box.alert = True
+            box.label(text=f"{type(exc).__name__}: {str(exc)[:70]}", icon='ERROR')
+
+    cls.draw = draw
+    return cls
+
+
+for _name, _obj in list(globals().items()):
+    if _name.startswith("RP_PT_") and isinstance(_obj, type) and issubclass(_obj, bpy.types.Panel):
+        _guard_draw(_obj)

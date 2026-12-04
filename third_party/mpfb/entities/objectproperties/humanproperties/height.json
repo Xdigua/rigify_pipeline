@@ -1,0 +1,7 @@
+{
+    "type": "float",
+    "name": "height",
+    "description": "角色身高",
+    "label": "高度",
+    "default": 0.5
+}

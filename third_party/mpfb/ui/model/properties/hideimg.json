@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "hideimg",
+    "description": "在界面中隐藏修改器图标，使界面更紧凑",
+    "label": "隐藏图标",
+    "default": false
+}

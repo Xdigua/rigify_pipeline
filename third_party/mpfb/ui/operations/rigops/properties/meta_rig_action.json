@@ -1,0 +1,12 @@
+{
+    "type": "enum",
+    "name": "meta_rig_action",
+    "description": "生成完整 rigify 骨架后如何处理元骨架。保留会使其保持可见并留在场景中。隐藏是推荐的默认值——它仍留在场景中，但从视口和渲染中隐藏。删除则会将其完全移除。仅对转换从 MakeHuman 导入的游戏引擎骨架时相关",
+    "label": "元骨架",
+    "default": "hide",
+    "items": [
+        ["keep", "Keep", "Keep the meta rig visible in the scene after generation", 0],
+        ["hide", "Hide", "Keep the meta rig in the scene but hide it from the viewport and renders (recommended)", 1],
+        ["delete", "Delete", "Delete the meta rig from the scene after generation", 2]
+    ]
+}

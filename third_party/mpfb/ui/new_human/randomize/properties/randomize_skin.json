@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "randomize_skin",
+    "description": "为创建的人体随机指定一个皮肤材质。关闭时，人体保留默认材质",
+    "label": "随机化皮肤",
+    "default": true
+}

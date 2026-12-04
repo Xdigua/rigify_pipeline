@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "auto_refit",
+    "description": "调整表情滑杆时，自动将已挂接的资产（服装、骨架）重新适配到新的基础网格形状。禁用后，在挂接大量资产时可提升响应速度",
+    "label": "自动重新适配资产",
+    "default": false
+}

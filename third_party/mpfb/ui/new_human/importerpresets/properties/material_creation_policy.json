@@ -1,0 +1,12 @@
+{
+    "type": "enum",
+    "name": "material_creation_policy",
+    "description": "如果已存在一个与待创建材质同名的材质，该如何处理？",
+    "label": "材质创建策略",
+    "default": "REUSE",
+    "items": [
+        ["REUSE", "Reuse the material", "Use the existing material instead of creating a new one", 1],
+        ["NEWNAME", "Use other name", "Create a new material and give it an incremented name, such as material.001", 2],
+        ["OVERWRITE", "Overwrite existing", "Overwrite the material definition in the existing material", 3]
+    ]
+}

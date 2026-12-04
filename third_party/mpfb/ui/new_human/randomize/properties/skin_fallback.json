@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "skin_fallback",
+    "description": "如果没有已安装的皮肤符合表型筛选条件，则逐个放宽（先年龄，再种族，最后性别），直到有匹配项为止。资产包和关键词筛选始终不放宽",
+    "label": "无匹配时放宽筛选条件",
+    "default": true
+}

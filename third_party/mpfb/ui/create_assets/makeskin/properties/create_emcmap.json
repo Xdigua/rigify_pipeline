@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "create_emissionColorMap",
+    "description": "为自发光颜色贴图创建占位符",
+    "label": "自发光颜色贴图",
+    "default": false
+}

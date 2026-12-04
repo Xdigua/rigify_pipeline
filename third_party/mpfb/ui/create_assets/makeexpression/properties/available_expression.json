@@ -1,0 +1,7 @@
+{
+    "type": "enum",
+    "name": "available_expression",
+    "description": "可用的已保存表情。同名时，用户保存的表情优先于系统自带的表情",
+    "label": "表情",
+    "default": null
+}

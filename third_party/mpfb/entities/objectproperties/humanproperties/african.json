@@ -1,0 +1,7 @@
+{
+    "type": "float",
+    "name": "african",
+    "description": "非洲人种变形目标对表型的影响程度",
+    "label": "非洲人",
+    "default": 0.33
+}

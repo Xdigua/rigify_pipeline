@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "create_subsurfaceStrengthMap",
+    "description": "为次表面强度贴图创建占位符",
+    "label": "SSS 强度贴图",
+    "default": false
+}

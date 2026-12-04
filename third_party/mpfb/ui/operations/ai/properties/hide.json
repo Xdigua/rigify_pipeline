@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "hide",
+    "description": "这将尝试隐藏场景中除摄像机和可见骨骼以外的所有对象",
+    "label": "隐藏无关对象",
+    "default": true
+}

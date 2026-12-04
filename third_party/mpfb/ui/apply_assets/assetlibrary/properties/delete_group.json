@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "delete_group",
+    "description": "在基础网格上创建删除组（如果尚不存在），并把服装的删除顶点加入其中",
+    "label": "设置删除组",
+    "default": true
+}

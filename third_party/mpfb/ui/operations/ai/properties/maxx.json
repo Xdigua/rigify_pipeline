@@ -1,0 +1,7 @@
+{
+    "type": "float",
+    "name": "maxx",
+    "description": "包围盒的最大 X",
+    "label": "最大 X",
+    "default": 1.0
+}

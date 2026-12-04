@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "enter_sculpt",
+    "description": "烘焙完成后进入雕刻模式",
+    "label": "进入雕刻模式",
+    "default": true
+}

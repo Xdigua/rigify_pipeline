@@ -1,0 +1,9 @@
+{
+    "type": "float",
+    "name": "phenotype_influence",
+    "description": "表型变形目标的初始强度。之后可以在建模面板中修改",
+    "label": "表型影响",
+    "default": 1.0,
+    "max": 1.0,
+    "min": 0.0
+}

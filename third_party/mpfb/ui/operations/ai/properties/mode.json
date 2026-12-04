@@ -1,0 +1,12 @@
+{
+    "type": "enum",
+    "name": "mode",
+    "description": "应使用哪种方式将姿态映射到坐标？请注意，只有 XZ 平面策略被认为是稳定的。",
+    "label": "模式",
+    "default": "XZ",
+    "items": [
+        ["XZ", "XZ plane projection", "Map the frontal orthograpic view to openpose coordinates. You will get what you see in the front view viewport, independent of any camera.", 0],
+        ["PERSP", "Perspective projection", "Map the view of the first camera in the scene to openpose coordinates. You will get what you see in the camera view viewport. WARNING: This is approximate at best.", 1]
+    ]
+}
+

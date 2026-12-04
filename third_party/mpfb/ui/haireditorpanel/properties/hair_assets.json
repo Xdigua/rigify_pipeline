@@ -1,0 +1,13 @@
+{
+    "type": "enum",
+    "name": "hair_assets",
+    "description": "为你的角色挑选头发资产",
+    "label": "头发",
+    "default": "basic_short_hair",
+    "items": [
+        ["hedgehog", "Hedgehog", "Straight hair.", 1],
+        ["basic_short_hair", "Short hair", "Shorter messy hair with significant corners.", 2],
+        ["straight_hair_to_shoulder", "Hair to shoulder", "Straight hair to shoulder", 3],
+        ["back_pigtail", "Back pigtail", "Pigtail on the back of the head", 4]
+    ]
+}

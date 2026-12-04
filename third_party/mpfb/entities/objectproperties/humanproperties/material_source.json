@@ -1,0 +1,7 @@
+{
+    "type": "string",
+    "name": "material_source",
+    "description": "若皮肤基于 MHMAT 文件，是哪个文件？",
+    "label": "材质来源",
+    "default": ""
+}

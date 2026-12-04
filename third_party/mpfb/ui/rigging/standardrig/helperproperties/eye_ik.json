@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "eye_ik",
+    "description": "添加眼部 IK 辅助目标",
+    "label": "眼部 IK",
+    "default": true
+}

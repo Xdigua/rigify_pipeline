@@ -1,0 +1,8 @@
+{
+    "type": "int",
+    "name": "batch_row_length",
+    "description": "在换行之前，网格行中放置多少个角色",
+    "label": "行长度",
+    "default": 10,
+    "min": 1
+}

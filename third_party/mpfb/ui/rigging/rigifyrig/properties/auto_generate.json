@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "auto_generate",
+    "description": "建议：添加元骨架后直接生成完整的 rigify 骨架。禁用此项则只得到元骨架，并使用两步式流程",
+    "label": "同时生成完整骨架",
+    "default": true
+}

@@ -1,0 +1,7 @@
+{
+    "type": "float",
+    "name": "minz",
+    "description": "包围盒的最小 Z 值",
+    "label": "最小 Z",
+    "default": 0.0
+}

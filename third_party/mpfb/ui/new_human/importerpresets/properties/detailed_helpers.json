@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "detailed_helpers",
+    "description": "如果保留辅助几何体，则为它指定详细辅助组。这样会创建裙子组、头发组等等。许多 MakeClothes 操作都需要它",
+    "label": "详细辅助顶点组",
+    "default": true
+}

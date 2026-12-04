@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "hair_randomize_alt_materials",
+    "description": "从头发资产的备选材质中随机挑选发色",
+    "label": "随机化备选材质",
+    "default": false
+}

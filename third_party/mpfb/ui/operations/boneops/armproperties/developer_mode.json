@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "developer_mode",
+    "description": "此骨架已初始化为用于 MPFB 骨架开发",
+    "label": "开发者模式",
+    "default": false
+}

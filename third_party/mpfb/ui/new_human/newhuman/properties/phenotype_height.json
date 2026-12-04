@@ -1,0 +1,12 @@
+{
+    "type": "enum",
+    "name": "phenotype_height",
+    "description": "创建人体的高度",
+    "label": "高度",
+    "default": "average",
+    "items": [
+        ["minheight", "Short", "Short", 1],
+        ["average", "Average", "Average", 2],
+        ["maxheight", "Tall", "Tall", 3]
+    ]
+}

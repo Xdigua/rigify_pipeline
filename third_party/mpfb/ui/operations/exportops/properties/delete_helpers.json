@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "delete_helpers",
+    "description": "如果保留基础网格，则移除所有辅助几何体",
+    "label": "删除辅助几何体",
+    "default": true
+}

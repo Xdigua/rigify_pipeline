@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "arm_target_rotates_lower_arm",
+    "description": "旋转 IK 目标骨骼时，也部分旋转前臂（绕其 Y 轴）",
+    "label": "目标旋转前臂",
+    "default": true
+}

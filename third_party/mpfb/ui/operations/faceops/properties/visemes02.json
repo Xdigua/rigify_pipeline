@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "visemes02",
+    "description": "把 visemes02（Meta/ARKit v2 标准，15 个形状）形态键以零权重加载到基础网格。这是配合 Lip Sync 插件使用的推荐包。",
+    "label": "加载 visemes02（Meta/ARKit）",
+    "default": false
+}

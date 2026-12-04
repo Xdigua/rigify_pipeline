@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "render",
+    "description": "将渲染引擎更改为 'workbench'",
+    "label": "更改引擎",
+    "default": true
+}

@@ -1,0 +1,7 @@
+{
+    "type": "string",
+    "name": "uv_map_name",
+    "description": "导入或创建 UV 贴图时，使用此名称",
+    "label": "UV 贴图名称",
+    "default": "new uv map"
+}

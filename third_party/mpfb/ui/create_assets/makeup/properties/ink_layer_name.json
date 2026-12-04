@@ -1,0 +1,7 @@
+{
+    "type": "string",
+    "name": "ink_layer_name",
+    "description": "将墨线层保存到库时，使用此名称",
+    "label": "墨线层名称",
+    "default": "new ink layer"
+}

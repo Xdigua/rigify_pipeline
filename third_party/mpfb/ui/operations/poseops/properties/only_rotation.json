@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "only_rotation",
+    "description": "仅复制旋转，即跳过平移和缩放变化。对于 FK 骨架，这通常正是你想要的结果",
+    "label": "仅旋转",
+    "default": true
+}

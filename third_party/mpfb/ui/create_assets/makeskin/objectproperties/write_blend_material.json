@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "write_blend_material",
+    "description": "将活动对象上的第二个材质保存到 blend 文件中",
+    "label": "写入 blend 材质",
+    "default": false
+}

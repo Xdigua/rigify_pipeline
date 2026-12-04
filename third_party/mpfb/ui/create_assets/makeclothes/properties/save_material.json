@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "save_material",
+    "description": "同时保存一份 MHMAT 材质",
+    "label": "保存材质",
+    "default": true
+}

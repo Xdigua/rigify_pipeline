@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "create_ink",
+    "description": "创建一张空的墨线层图像纹理",
+    "label": "创建贴图",
+    "default": true
+}

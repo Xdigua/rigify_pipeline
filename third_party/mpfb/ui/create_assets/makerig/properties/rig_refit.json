@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "rig_refit",
+    "description": "保存后更新骨架元数据和骨骼位置，以模拟重新加载已保存的数据",
+    "label": "保存后重新适配",
+    "default": false
+}

@@ -1,0 +1,12 @@
+{
+    "type": "enum",
+    "name": "phenotype_muscle",
+    "description": "所创建人体的肌肉量",
+    "label": "肌肉",
+    "default": "averagemuscle",
+    "items": [
+        ["minmuscle", "Minimum", "Minimum", 1],
+        ["averagemuscle", "Average", "Average", 2],
+        ["maxmuscle", "Maximum", "Maximum", 3]
+    ]
+}

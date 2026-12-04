@@ -1,0 +1,7 @@
+{
+    "type": "string",
+    "name": "skin_include",
+    "description": "只挑选名称中至少包含一个这些逗号分隔关键词的皮肤。留空则允许所有名称",
+    "label": "名称必须包含",
+    "default": ""
+}

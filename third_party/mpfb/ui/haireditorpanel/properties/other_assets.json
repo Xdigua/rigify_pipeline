@@ -1,0 +1,11 @@
+{
+    "type": "enum",
+    "name": "other_assets",
+    "description": "其他毛发资产——睫毛、头发等",
+    "label": "其他毛发资产",
+    "default": "basic_lashes_upper",
+    "items": [
+        ["basic_lashes_upper", "Basic upper lashes", "Middle length eye lashes", 1],
+        ["basic_lashes_lower", "Basic lower lashes", "Middle length eye lashes", 2]
+    ]
+}

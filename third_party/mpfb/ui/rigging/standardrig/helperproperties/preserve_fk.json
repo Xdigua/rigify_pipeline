@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "preserve_fk",
+    "description": "添加辅助控制器时尽量保留当前姿态。若未勾选，则在添加辅助控制器前将骨骼设为静止姿态",
+    "label": "保留姿态",
+    "default": true
+}

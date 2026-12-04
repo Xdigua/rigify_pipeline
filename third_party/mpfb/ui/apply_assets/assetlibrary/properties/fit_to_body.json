@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "fit_to_body",
+    "description": "调整导入服装的形状，使其贴合所选人体",
+    "label": "贴合人体",
+    "default": true
+}

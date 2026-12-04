@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "add_subdiv_modifier",
+    "description": "为角色添加表面细分修改器。视口级别保持为 0（以保证视口流畅），渲染级别则在下方设置",
+    "label": "添加表面细分修改器",
+    "default": true
+}

@@ -1,0 +1,7 @@
+{
+    "type": "string",
+    "name": "second_root",
+    "description": "覆盖次级根骨骼的位置，该位置通常在偏好设置中设置",
+    "label": "覆盖次级根骨骼",
+    "default": ""
+}

@@ -1,0 +1,13 @@
+{
+    "type": "enum",
+    "name": "pose_type",
+    "description": "将该姿态标记为 IK 还是 FK？",
+    "label": "姿态类型",
+    "default": "AUTO",
+    "items": [
+        ["AUTO", "Auto", "If the rig has IK bones, mark pose as IK+FK. Otherwise mark it FK", 1],
+        ["FK", "FK", "Mark pose as FK only", 2],
+        ["IKFK", "IK+FK", "Mark the pose as IK+FK", 3],
+        ["PARTIAL", "Partial", "Create a pose fragment with only the selected bones", 4]
+    ]
+}

@@ -1,0 +1,8 @@
+{
+    "type": "string",
+    "name": "name",
+    "description": "该名称将用作主要变形目标和文件名的默认值",
+    "label": "目标名称",
+    "default": "PrimaryTarget",
+    "aliases": ["MhPrimaryTargetName"]
+}

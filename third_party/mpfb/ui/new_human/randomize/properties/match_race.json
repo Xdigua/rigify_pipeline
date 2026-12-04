@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "match_race",
+    "description": "只挑选名称与随机主要人种（亚洲、高加索、非洲）匹配的皮肤。混血角色会跳过此项",
+    "label": "匹配种族",
+    "default": false
+}

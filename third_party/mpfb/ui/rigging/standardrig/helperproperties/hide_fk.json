@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "hide_fk",
+    "description": "添加辅助控制器时，隐藏由该辅助控制器控制的骨骼",
+    "label": "隐藏受控骨骼",
+    "default": true
+}

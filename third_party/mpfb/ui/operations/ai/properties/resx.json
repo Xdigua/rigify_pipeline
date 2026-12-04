@@ -1,0 +1,7 @@
+{
+    "type": "int",
+    "name": "resx",
+    "description": "目标 OpenPose 画布的宽度。应与你之后打算生成的图像宽度相同。",
+    "label": "目标宽度",
+    "default": 512
+}

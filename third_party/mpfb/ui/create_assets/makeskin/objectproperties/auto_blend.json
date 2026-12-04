@@ -1,0 +1,8 @@
+{
+    "type": "boolean",
+    "name": "auto_blend",
+    "description": "自动调整光照球和漫反射颜色以匹配肤色",
+    "label": "调整光照球",
+    "default": false,
+    "aliases": ["autoBlendSkin", "MhMsAutoBlend"]
+}

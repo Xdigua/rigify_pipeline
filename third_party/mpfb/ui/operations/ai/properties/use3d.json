@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "use3d",
+    "description": "填充三维坐标结构。仅在你知道自己在做什么时使用，大多数控件无法识别三维。",
+    "label": "3D 坐标",
+    "default": false
+}

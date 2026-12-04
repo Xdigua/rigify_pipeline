@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "procedural_eyes",
+    "description": "为眼睛应用程序化贴图，而不是使用标准材质",
+    "label": "程序化眼睛",
+    "default": true
+}

@@ -1,0 +1,7 @@
+{
+    "type": "float",
+    "name": "firmness",
+    "description": "胸部紧实度。男性角色设为 0.5 以外的值会显得奇怪",
+    "label": "乳房坚挺度",
+    "default": 0.5
+}

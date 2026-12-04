@@ -1,0 +1,7 @@
+{
+    "type": "int",
+    "name": "iterations",
+    "description": "序列需要迭代多少次？",
+    "label": "迭代次数",
+    "default": 10
+}

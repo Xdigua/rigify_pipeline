@@ -1,0 +1,8 @@
+{
+    "type": "boolean",
+    "name": "sss_enable",
+    "description": "该材质是否使用次表面散射渲染。这在 MH 中没有实现，但可能对导出有影响",
+    "label": "次表面散射",
+    "default": false,
+    "aliases": ["MhMsSSSEnable", "sssEnabled"]
+}

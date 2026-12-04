@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "apply_armature",
+    "description": "这会在副本上应用骨架修改器，从而有效地烘焙姿态",
+    "label": "应用骨架",
+    "default": true
+}

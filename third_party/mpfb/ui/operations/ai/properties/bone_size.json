@@ -1,0 +1,7 @@
+{
+    "type": "float",
+    "name": "bone_size",
+    "description": "所添加骨骼的半径。应根据角色的缩放比例及其在图像中的远近进行调整",
+    "label": "骨骼大小",
+    "default": 0.015
+}

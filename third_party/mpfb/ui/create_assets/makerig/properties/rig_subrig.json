@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "rig_subrig",
+    "description": "为服装或代理加载或保存子骨架",
+    "label": "创建子骨架",
+    "default": false
+}

@@ -1,0 +1,7 @@
+{
+    "type": "string",
+    "name": "output_material_name",
+    "description": "生成的材质应叫什么名字？",
+    "label": "材质名称",
+    "default": "MpfbMaterial"
+}

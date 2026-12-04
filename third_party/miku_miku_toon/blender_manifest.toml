@@ -1,0 +1,21 @@
+schema_version = "1.0.0"
+
+id = "miku_miku_toon"
+version = "4.3.4"
+name = "MikuMikuToon"
+tagline = "One-click toon shading, outlines and eye shadow for MMD models"
+maintainer = "BVan <BVan@users.noreply.github.com>"
+type = "add-on"
+tags = ["Material", "Render", "Compositing"]
+blender_version_min = "4.5.0"
+
+license = ["SPDX:GPL-3.0-or-later"]
+copyright = ["2025-2026 BVan"]
+
+# 插件只读文件：模型自己的贴图（toon / 球面贴图都在模型目录里找）。
+# 运行期**不写**任何文件（完整性清单是打包时算好随包发的）。
+[permissions]
+files = "Read the model's texture files (base, toon, sphere maps)"
+
+[build]
+paths_exclude_pattern = ["__pycache__/", "*.pyc", "*.pyo", ".git*", "*.blend1"]

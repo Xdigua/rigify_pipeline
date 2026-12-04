@@ -1,0 +1,7 @@
+{
+    "type": "int",
+    "name": "offset",
+    "description": "新循环应在上一循环结束后的哪一帧开始？",
+    "label": "偏移",
+    "default": 1
+}

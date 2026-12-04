@@ -1,0 +1,11 @@
+{
+    "type": "enum",
+    "name": "phenotype_breastfirmness",
+    "description": "乳房坚挺度",
+    "label": "乳房坚挺度",
+    "default": "maxfirmness",
+    "items": [
+        ["minfirmness", "Less firm", "Less firm", 1],
+        ["maxfirmness", "More firm", "More firm", 2]
+    ]
+}

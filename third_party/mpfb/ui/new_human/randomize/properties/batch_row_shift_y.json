@@ -1,0 +1,9 @@
+{
+    "type": "float",
+    "name": "batch_row_shift_y",
+    "description": "每条新网格行沿 Y 轴偏移的 Blender 单位距离",
+    "label": "Y 行偏移",
+    "default": 1.0,
+    "min": 0.0,
+    "max": 1000.0
+}

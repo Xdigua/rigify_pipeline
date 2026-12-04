@@ -1,0 +1,7 @@
+{
+    "type": "string",
+    "name": "username",
+    "description": "你在资产仓库中的用户名。为资产库自动生成完整资产名称时会使用它。它不会包含在 mhclo 资产中",
+    "label": "用户名",
+    "default": "anonymous"
+}

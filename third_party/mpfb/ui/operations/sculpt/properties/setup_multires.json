@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "setup_multires",
+    "description": "创建多级精度修改器。如果存在表面细分修改器，也会一并移除",
+    "label": "设置多级精度",
+    "default": true
+}

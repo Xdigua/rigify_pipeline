@@ -1,0 +1,7 @@
+{
+    "type": "string",
+    "name": "eye_mode",
+    "description": "眼睛处于哪种模式（FK/IK）",
+    "label": "眼睛模式",
+    "default": ""
+}

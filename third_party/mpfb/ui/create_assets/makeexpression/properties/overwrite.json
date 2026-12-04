@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "overwrite",
+    "description": "如果已存在同名的表情文件，则覆盖它",
+    "label": "覆盖",
+    "default": false
+}

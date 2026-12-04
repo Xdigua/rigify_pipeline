@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "import_body_parts",
+    "description": "导入身体部位，例如眼睛、牙齿、头发等",
+    "label": "导入身体部位",
+    "default": true
+}

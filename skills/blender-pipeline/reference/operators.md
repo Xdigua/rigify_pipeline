@@ -1,0 +1,84 @@
+# 算子与工具清单（自动生成，勿手改）
+
+生成命令：`python tools/blender_pipeline/gen_operators_md.py`
+源：`blender_addon/rigify_pipeline/ops/dispatch.py` 的 TOOLS 白名单 + 各算子类。
+
+## 一、MCP / AI 调用口：`rp.call`
+
+```python
+bpy.ops.rp.call(tool="preflight", args_json="{}")
+result = json.loads(bpy.context.scene["rp_last_json"])["result"]
+```
+
+## 二、工具白名单（tool → 算子 → 允许参数）
+
+| tool | 算子 idname | 中文名 | 允许参数 | 读/写 |
+|---|---|---|---|---|
+| `add_jiggle_bones` | `rp.add_jiggle_bones` | 加软组织抖动（胸/臀） | parts, weight, spring, mesh_name, armature_name | 写 |
+| `add_physics_mmd` | `rp.add_physics_mmd` | 加刚体（MMD 物理） | preset, rigid_type, shape, size, group, add_joints, armature_name | 写 |
+| `asset_objects` | `rp.asset_objects` | 列出资产对象 | blend_path | 读 |
+| `audit_actions` | `rp.audit_actions` | 动作清单体检 | — | 读 |
+| `audit_weights` | `rp.audit_weights` | 权重体检 | — | 读 |
+| `build_rig` | `rp.build_rig` | 一键建控制骨架 | tier, fingers, jiggle, physics, custom, gap, clear | 写 |
+| `check_deform` | `rp.check_deform` | 形变体检（一个入口） | mode, step, top | 读 |
+| `clean_white_model` | `rp.clean_white_model` | 一键白模清理 | bake_shape_keys, keep_eye_parts | 写 |
+| `doctor` | `rp.doctor` | 体检（缺什么、怎么补） | — | 读 |
+| `face_mirror` | `rp.face_mirror` | 左 → 右 同步 | — | 写 |
+| `face_reset` | `rp.face_reset` | 面部全部回到 0.5 | — | 写 |
+| `finger_corrective` | `rp.finger_corrective` | 手指校正形变（建键） | mesh_name, inflate, families | 写 |
+| `focus_bones` | `rp.focus_bones` | 只显示控制骨 / 变形骨 | show, armature_name | 写 |
+| `init_project` | `rp.init_project` | 初始化动作工程（四段目录 + LFS） | root, dry_run | 写 |
+| `inspect_scene` | `rp.inspect_scene` | 场景体检 | — | 读 |
+| `limb_corrective` | `rp.limb_corrective` | 肩/肘/膝校正形变（建键） | mesh_name, inflate | 写 |
+| `make_mmd_model` | `rp.make_mmd_model` | 转 MMD 标准骨 | armature_name | 写 |
+| `make_vrm_human` | `rp.make_vrm_human` | 生成人体 | mode, source, gender, muscle, weight, height, age, race, cupsize, muscle_torso, muscle_arm, muscle_leg, butt, bust, asset_path, asset_object | 写 |
+| `mark_hotspots` | `rp.mark_hotspots` | 标出权重热点 | action, csv_path, mesh_name | 写 |
+| `model_sources` | `rp.model_sources` | 列出模型来源 | — | 读 |
+| `pack_and_clean` | `rp.pack_and_clean` | 打包贴图并清理 | — | 写 |
+| `preflight` | `rp.preflight` | 终检 | refresh | 读 |
+| `quick_fix_weights` | `rp.quick_fix_weights` | 一键修权重（8 步链） | — | 写 |
+| `split_materials` | `rp.split_materials` | 按区域拆材质（face/body/hand） | mesh_name, head_z, hand_x | 写 |
+| `stress_pose` | `rp.stress_pose` | 极限姿态压力测试 | — | 读 |
+| `update_finger_corrective` | `rp.update_finger_corrective` | 按姿势写校正值 | mesh_name, strength, max_angle | 写 |
+| `weight_hotspots` | `rp.weight_hotspots` | 形变热点定位 | step, top | 读 |
+| `weight_step` | `rp.weight_step` | 权重单步 | step, mesh_name, dry_run | 写 |
+
+## 三、全部算子
+
+| 算子 | 中文名 | 说明 |
+|---|---|---|
+| `rp.add_jiggle_bones` | 加软组织抖动（胸/臀） | 建 JIGL_ 抖动骨并把胸/臀区域 55% 权重分给它；有 VRM 插件时自动挂 SpringBone |
+| `rp.add_physics_mmd` | 加刚体（MMD 物理） | 给骨架挂 MMD 刚体：预设=身体碰撞体（躯干四肢被动碰撞）或只给选中骨；可选在父骨→子骨之间补关节。不建裙发，只给已有骨挂物理 |
+| `rp.asset_objects` | 列出资产对象 | 只读：列出一个 .blend 资产文件里的对象名（挑好再填进「对象名」） |
+| `rp.audit_actions` | 动作清单体检 | 只读：动作命名、帧范围、循环接缝、NLA 归档情况 |
+| `rp.audit_weights` | 权重体检 | 只读：零权重顶点、权重和≠1、影响骨>4、非骨骼组、空变形骨 |
+| `rp.build_rig` | 一键建控制骨架 | 唯一入口：按规模建 FK 控制骨架（精简 18 / 标准 28 / 完整 28+2），控制杆在身后、与原骨 90°，旋转和拖拽都能带动模型 |
+| `rp.call` | 管线工具分发（MCP 用） | 按白名单调用管线工具：tool=工具名，args_json=JSON 参数字符串 |
+| `rp.check_deform` | 形变体检（一个入口） | 三合一只读：static=零权重/和≠1/影响骨>4；pose=六组极限姿态边长拉伸；anim=沿动画跨帧扫热点 |
+| `rp.clean_white_model` | 一键白模清理 | 删辅助几何体 → 清材质槽 → 建哑光白材质(#EEEEEE/粗糙0.85/金属0) → 多次 Purge |
+| `rp.doctor` | 体检（缺什么、怎么补） | 10 项前置检查（含图标与参数一致性），逐条给出「缺什么 / 怎么补」；不知道哪步报错时先点这个 |
+| `rp.face_mirror` | 左 → 右 同步 | 把每个左侧滑条的值复制到右侧，做左右对称的脸 |
+| `rp.face_reset` | 面部全部回到 0.5 | 把⑤ 捏脸里所有滑条重置成中性（0.5），不加载任何面部 target |
+| `rp.finger_corrective` | 手指校正形变（建键） | 给每个指关节建一个"补肉"形态键，消掉 60°~90° 弯曲时的折痕；不用 driver，摆好姿势后用「按姿势写值」一键求解 |
+| `rp.focus_bones` | 只显示控制骨 / 变形骨 | 一键切换显示层：摆姿势看控制杆、刷权重看变形骨；顺手开启骨架前置显示 |
+| `rp.init_project` | 初始化动作工程（四段目录 + LFS） | 创建 01_source/02_assets/03_work/04_export/05_docs，先写 LFS 规则再 git init |
+| `rp.inspect_scene` | 场景体检 | 只读：统计场景里的网格/骨架/三角面/贴图缺失/骨骼与权重概况 |
+| `rp.limb_corrective` | 肩/肘/膝校正形变（建键） | 给肘（LowerArm）与膝（LowerLeg）建「补肉」校正形态键，消掉弯 120° 时内侧的压塌；用「按姿势写值」把当前角度写进去 |
+| `rp.make_mmd_model` | 转 MMD 标准骨 | 把 VRM 骨架改名成 MMD 标准骨（日文）、补 全ての親/センター 与腿部 IK、删掉控制器骨（只转骨，不导出；导出请用 Blender 自带 File > Export） |
+| `rp.make_vrm_human` | 生成人体 | 两档：①只建模型（干净网格，不建骨架/不做 VRM）②模型 + VRM 骨架（52 骨、迁权重、映射人形骨） |
+| `rp.mark_hotspots` | 标出权重热点 | 按 docs/checks/weights_hotspots.csv 在对应顶点建红球（名字带顶点号），便于手刷 |
+| `rp.model_sources` | 列出模型来源 | 只读：MPFB 是否可用 / 场景里的网格 / 本机资产库里的 .blend 清单 |
+| `rp.pack_and_clean` | 打包贴图并清理 | pack_all + 孤立数据清理；导出前跑一次，避免丢图 |
+| `rp.preflight` | 终检 | 只读：骨架/缩放/材质槽/数据贴图色彩空间/缺失贴图/控制器连通 + 工具箱预检（refresh=True 强制重算缓存） |
+| `rp.quick_fix_weights` | 一键修权重（8 步链） | 削越界→指甲→拇指→胯平衡→圆柱化→躯干平滑→关节环切→镜像；幂等可反复跑 |
+| `rp.split_materials` | 按区域拆材质（face/body/hand） | 把人体网格按坐标拆成三个材质槽并填 MMD 字段；VRM/PMX 都不再是白模 |
+| `rp.stress_pose` | 极限姿态压力测试 | 只读（会临时摆姿并还原）：六组极限姿态下的边长拉伸上限，>1.45 判失败 |
+| `rp.update_finger_corrective` | 按姿势写校正值 | 读当前手指关节角度，把每个校正形态键的值写进去（可再烘进动作） |
+| `rp.weight_hotspots` | 形变热点定位 | 只读：沿现有动画跨帧扫边长拉伸，列出最糟顶点坐标 + 主导顶点组（给手刷权重定位） |
+| `rp.weight_step` | 权重单步 | 跑权重链里的任意一步（排查/微调用）：削越界、指甲、拇指、胯平衡、圆柱化、躯干平滑、关节带、胯盒子、膝肘平滑、镜像、归一化 |
+
+## 四、调用纪律
+
+1. AI 一律走 `rp.call`（白名单 + 参数校验 + 结构化结果），不要直接拼 `bpy.ops` —— 算子失败时 Blender 会抛 RuntimeError，只有 `rp.call` 会吃掉并返回 JSON。
+2. 结果读 `RP_RESULT` 那一行，或 `Scene['rp_last_json']`；不要解析人类可读日志。
+3. 新增工具的顺序：先加 Operator → 再登记到 TOOLS → 再跑本脚本 → 最后才写进 SKILL.md。

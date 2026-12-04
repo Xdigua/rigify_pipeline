@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "add_phenotype",
+    "description": "为创建的人体添加表型。之后还可以追加更多表型特征",
+    "label": "添加表型",
+    "default": true
+}

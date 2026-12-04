@@ -1,0 +1,13 @@
+{
+    "type": "enum",
+    "name": "textures",
+    "description": "如何处理贴图的文件名和路径？除非你很确定自己在做什么，否则应使用 normalize。它会把所有图像复制到合适的位置并使用合适的文件名，便于上传到资产仓库",
+    "label": "贴图",
+    "default": "NORMALIZE",
+    "items": [
+        ["NORMALIZE", "Normalize", "Copy to a name based on MHMAT filename", 1],
+        ["COPY", "Copy", "Copy without rename", 2],
+        ["LINK", "Link", "Link to original location, with absolute pathname", 3]
+    ]
+}
+

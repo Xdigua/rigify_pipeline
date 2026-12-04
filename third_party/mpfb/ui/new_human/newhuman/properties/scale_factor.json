@@ -1,0 +1,12 @@
+{
+    "type": "enum",
+    "name": "scale_factor",
+    "description": "人体的整体缩放比例，按相当于一个 Blender 单位的数值计算",
+    "label": "缩放系数",
+    "default": "METER",
+    "items": [
+        ["METER", "Meter", "1 BU = 1 Meter", 1],
+        ["DECIMETER", "Decimeter", "1 BU = 1 Decimeter", 2],
+        ["CENTIMETER", "Centimeter", "1 BU = 1 Centimeter", 3]
+    ]
+}

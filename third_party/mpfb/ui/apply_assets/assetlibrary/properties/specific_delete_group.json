@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "specific_delete_group",
+    "description": "创建以服装命名的专用删除组。如果未勾选，则使用通用的 “Delete” 组",
+    "label": "指定删除组",
+    "default": true
+}

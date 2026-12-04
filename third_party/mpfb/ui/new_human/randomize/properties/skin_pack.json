@@ -1,0 +1,7 @@
+{
+    "type": "string",
+    "name": "skin_pack",
+    "description": "只挑选来自名称包含此字符串的资产包的皮肤。留空则允许所有资产包",
+    "label": "资产包名称筛选",
+    "default": ""
+}

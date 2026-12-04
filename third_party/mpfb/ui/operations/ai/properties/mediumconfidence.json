@@ -1,0 +1,9 @@
+{
+    "type": "float",
+    "name": "mediumconfidence",
+    "description": "用于较确定映射的置信度",
+    "label": "中等置信度",
+    "default": 0.4,
+    "max": 1.0,
+    "min": 0.01
+}

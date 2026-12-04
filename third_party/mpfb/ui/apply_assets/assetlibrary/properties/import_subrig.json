@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "import_subrig",
+    "description": "尝试导入服装对象自带的子骨架（如果有）",
+    "label": "导入子骨架",
+    "default": true
+}

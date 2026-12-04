@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "discrete_gender",
+    "description": "启用后，性别会离散地取女性或男性，而不是在女性到男性的区间内任意抽取",
+    "label": "离散性别",
+    "default": true
+}

@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "create_transmissionmap",
+    "description": "为透射贴图创建占位符",
+    "label": "透射贴图",
+    "default": false
+}

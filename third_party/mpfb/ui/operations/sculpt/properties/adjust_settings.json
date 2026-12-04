@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "adjust_settings",
+    "description": "调整渲染设置，使其适合烘焙法线贴图",
+    "label": "调整渲染设置",
+    "default": true
+}

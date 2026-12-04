@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "is_human_project",
+    "description": "这是工程基础人体而非导入对象",
+    "label": "是否为人体工程",
+    "default": false
+}

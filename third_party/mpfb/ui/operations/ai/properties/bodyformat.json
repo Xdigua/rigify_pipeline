@@ -1,0 +1,11 @@
+{
+    "type": "enum",
+    "name": "bodyformat",
+    "description": "身体映射使用哪种格式。除非你知道自己在做什么，否则 COCO 是最安全的选择。",
+    "label": "人体格式",
+    "default": "COCO",
+    "items": [
+        ["COCO", "COCO", "18 point body mapping, usable in for example automatic1111", 0],
+        ["BODY_25", "BODY_25", "25 point body mapping", 1]
+    ]
+}

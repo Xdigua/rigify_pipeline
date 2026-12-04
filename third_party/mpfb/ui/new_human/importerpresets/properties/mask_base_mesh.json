@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "mask_base_mesh",
+    "description": "如果导入了人体代理，则为该基础网格添加遮罩修改器将其隐藏",
+    "label": "遮罩基础网格",
+    "default": true
+}

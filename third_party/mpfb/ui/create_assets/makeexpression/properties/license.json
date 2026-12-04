@@ -1,0 +1,7 @@
+{
+    "type": "string",
+    "name": "license",
+    "description": "资产许可证标识（例如 CC0、CC-BY-4.0）",
+    "label": "许可证",
+    "default": "CC0"
+}

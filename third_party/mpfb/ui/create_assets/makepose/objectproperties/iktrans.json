@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "iktrans",
+    "description": "允许 IK 骨骼位移",
+    "label": "IK 骨骼位移",
+    "default": true
+}

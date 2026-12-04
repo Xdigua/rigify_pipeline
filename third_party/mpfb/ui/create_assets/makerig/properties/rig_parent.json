@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "rig_parent",
+    "description": "加载骨架时，将骨架设为所选基础网格的父级",
+    "label": "设为父级",
+    "default": true
+}

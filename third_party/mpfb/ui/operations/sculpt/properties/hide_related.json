@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "hide_related",
+    "description": "隐藏相关网格，例如服装、头发、牙齿和眼睛",
+    "label": "隐藏相关网格",
+    "default": true
+}

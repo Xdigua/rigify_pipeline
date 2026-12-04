@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "mhmat_based",
+    "description": "保存材质时，同时生成用于处理 mhmat 数据的结构",
+    "label": "MHMAT",
+    "default": false
+}

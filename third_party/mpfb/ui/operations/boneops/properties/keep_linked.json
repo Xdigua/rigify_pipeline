@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "keep_linked",
+    "description": "更改策略时，如果骨骼末端通过位置和/或前一策略相连，则保持它们同步",
+    "label": "保持连接",
+    "default": true
+}

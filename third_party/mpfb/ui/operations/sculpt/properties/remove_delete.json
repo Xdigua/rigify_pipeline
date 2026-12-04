@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "remove_delete",
+    "description": "移除删除组。这将清空顶点组并移除遮罩修改器。如果存在“隐藏基础网格”修改器，也会一并清除",
+    "label": "移除删除组",
+    "default": true
+}

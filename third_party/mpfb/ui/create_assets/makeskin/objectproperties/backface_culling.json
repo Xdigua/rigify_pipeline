@@ -1,0 +1,8 @@
+{
+    "type": "boolean",
+    "name": "backface_culling",
+    "description": "使用该材质的面的背面是否不可见。这在导出时没有效果，但在 MH 中可能很重要",
+    "label": "背面剔除",
+    "default": true,
+    "aliases": ["backfaceCull", "MhMsBackfaceCull"]
+}

@@ -1,0 +1,7 @@
+{
+    "type": "string",
+    "name": "rootbone",
+    "description": "根骨骼的名称",
+    "label": "根骨骼",
+    "default": "mixamorig:Hips"
+}

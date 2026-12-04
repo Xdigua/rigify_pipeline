@@ -1,0 +1,8 @@
+{
+    "type": "int",
+    "name": "z_depth",
+    "description": "服装的排序值，用于多件服装相互叠放的情况",
+    "label": "Z 深度",
+    "default": 50,
+    "aliases": ["MhZDepth"]
+}

@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "load_clothes",
+    "description": "如果预设中指定了服装，则加载这些服装",
+    "label": "加载服装",
+    "default": true
+}

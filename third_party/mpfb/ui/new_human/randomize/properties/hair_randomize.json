@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "hair_randomize",
+    "description": "为创建的人体随机附加一个发型。关闭时不添加头发",
+    "label": "随机化头发",
+    "default": true
+}

@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "only_active",
+    "description": "只显示角色上正在使用的细节变形目标。表型和自定义变形目标始终会列出，不受此影响",
+    "label": "仅活动项",
+    "default": false
+}

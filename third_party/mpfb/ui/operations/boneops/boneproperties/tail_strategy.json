@@ -1,0 +1,7 @@
+{
+    "type": "string",
+    "name": "tail_strategy",
+    "description": "用于定位骨骼尾部的策略",
+    "label": "尾部策略",
+    "default": ""
+}

@@ -1,0 +1,7 @@
+{
+    "type": "string",
+    "name": "tags",
+    "description": "用于资产库标签筛选的自由格式标签列表，以逗号分隔",
+    "label": "标签",
+    "default": ""
+}

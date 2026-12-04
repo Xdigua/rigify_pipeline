@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "symmetry",
+    "description": "更改建模滑杆时，自动同时更改对侧的滑杆。切换此选项不会影响此前已设置的数值",
+    "label": "左右对称",
+    "default": false
+}

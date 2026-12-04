@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "head",
+    "description": "更新头部",
+    "label": "更新头部",
+    "default": false
+}

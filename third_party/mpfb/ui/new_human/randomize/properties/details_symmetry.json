@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "details_symmetry",
+    "description": "对左右细节分类的两侧应用相同数值。关闭时，两侧各自独立随机",
+    "label": "对称",
+    "default": true
+}

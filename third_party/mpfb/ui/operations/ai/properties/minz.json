@@ -1,0 +1,7 @@
+{
+    "type": "float",
+    "name": "maxz",
+    "description": "包围盒的最大 Z",
+    "label": "最大 Z",
+    "default": 2.0
+}

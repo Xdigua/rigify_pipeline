@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "set_up_rigging",
+    "description": "把导入的服装对象设为骨架的子级，并添加骨架修改器",
+    "label": "设置绑骨",
+    "default": true
+}

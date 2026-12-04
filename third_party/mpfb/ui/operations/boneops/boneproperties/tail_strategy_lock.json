@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "tail_strategy_lock",
+    "description": "锁定用于定位骨骼头部的策略，使骨骼移动时不会重新计算",
+    "label": "尾部策略锁定",
+    "default": false
+}

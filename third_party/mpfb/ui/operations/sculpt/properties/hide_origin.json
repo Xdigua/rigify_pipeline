@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "hide_origin",
+    "description": "隐藏原角色，只保留副本。这也会隐藏服装、身体部位和骨架",
+    "label": "隐藏原角色",
+    "default": true
+}

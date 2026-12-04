@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "hands",
+    "description": "同时为手部填充坐标",
+    "label": "手部",
+    "default": true
+}

@@ -1,0 +1,12 @@
+{
+    "type": "enum",
+    "name": "handle_helpers",
+    "description": "基础网格包含通常被隐藏的辅助几何体。创建服装时需要它，其他情况下很少有用。应保留、隐藏还是删除？",
+    "label": "如何处理辅助几何体",
+    "default": "MASK",
+    "items": [
+        ["MASK", "Mask", "Mask helper geometry", 1],
+        ["NOTHING", "Don't modify", "Leave helper geometry as is", 2],
+        ["DELETE", "Delete", "Delete helper geometry", 3]
+    ]
+}

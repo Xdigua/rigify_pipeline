@@ -1,0 +1,7 @@
+{
+    "type": "float",
+    "name": "weight",
+    "description": "角色体重",
+    "label": "权重",
+    "default": 0.5
+}

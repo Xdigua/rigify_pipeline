@@ -1,0 +1,8 @@
+{
+    "type": "boolean",
+    "name": "alpha_to_coverage",
+    "description": "对此材质的透明度渲染使用 A2C 硬件加速。仅在 MH 内部相关",
+    "label": "A2C 加速",
+    "default": true,
+    "aliases": [ "alphaToCoverage", "MhMsAlphaToCoverage" ]
+}

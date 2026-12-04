@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "overwrite",
+    "description": "如果已存在此类型的姿态，则覆盖它",
+    "label": "覆盖",
+    "default": false
+}

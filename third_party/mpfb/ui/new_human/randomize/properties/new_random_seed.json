@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "new_random_seed",
+    "description": "启用后，每次成功创建随机人体后，种子字段都会获得一个新的随机值",
+    "label": "新的随机种子",
+    "default": false
+}

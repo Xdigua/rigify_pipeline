@@ -1,0 +1,8 @@
+{
+    "type": "string",
+    "name": "tag",
+    "description": "材质所属的分类，例如 “blond” 或 “female”。它会影响在 MH 中的排序和筛选",
+    "label": "标签",
+    "default": "",
+    "aliases": ["MhMsTag"]
+}

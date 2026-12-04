@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "shiftroot",
+    "description": "在下一次迭代开始时，自动把根骨骼移动到下一个合理位置",
+    "label": "移动根骨骼",
+    "default": true
+}

@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "extra_vertex_groups",
+    "description": "通常基础网格和代理在整个身体上只有一个顶点组。你可以选择创建更细致的顶点组，例如嘴唇、指甲等。使用细节材质时需要这样做",
+    "label": "额外顶点组",
+    "default": true
+}

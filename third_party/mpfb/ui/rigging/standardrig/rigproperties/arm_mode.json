@@ -1,0 +1,7 @@
+{
+    "type": "string",
+    "name": "arm_mode",
+    "description": "手臂处于哪种模式（FK/IK）",
+    "label": "手臂模式",
+    "default": ""
+}

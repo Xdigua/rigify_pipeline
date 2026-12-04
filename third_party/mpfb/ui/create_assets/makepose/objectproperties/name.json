@@ -1,0 +1,7 @@
+{
+    "type": "string",
+    "name": "name",
+    "description": "新姿态的名称",
+    "label": "姿态名称",
+    "default": ""
+}

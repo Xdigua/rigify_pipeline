@@ -1,0 +1,11 @@
+{
+    "type": "enum",
+    "name": "rigify_rig",
+    "description": "应添加哪个 rigify 骨架？",
+    "label": "骨架",
+    "default": "human",
+    "items": [
+        ["human_toes", "Default", "The default makehuman rigify rig", 0],
+        ["human", "Default (no toes)", "The default makehuman rigify rig, but without toe bones", 1]
+    ]
+}

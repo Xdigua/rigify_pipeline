@@ -1,0 +1,12 @@
+{
+    "type": "enum",
+    "name": "skin_material_type",
+    "description": "大多数导入的对象会获得一个由漫反射贴图和法线贴图组合而成的普通材质。对于皮肤，你可以选择使用增强材质，它会额外支持毛孔、颜色校正等功能",
+    "label": "皮肤材质类型",
+    "default": "ENHANCED",
+    "items": [
+        ["ENHANCED", "Enhanced", "Add a more elaborate skin with support for pores and color correction", 1],
+        ["SSS", "Enhanced with SSS", "Add the elaborate skin, and also add support for sub surface scattering", 2],
+        ["PLAIN", "Plain", "Do not create an elaborate skin. Instead use the default material approach", 3]
+    ]
+}

@@ -1,0 +1,7 @@
+{
+    "type": "string",
+    "name": "copyright",
+    "description": "该资产的版权声明",
+    "label": "版权",
+    "default": ""
+}

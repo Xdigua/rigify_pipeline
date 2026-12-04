@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "color",
+    "description": "将渲染的色彩管理更改为标准（sRGB）",
+    "label": "设置色彩管理",
+    "default": true
+}

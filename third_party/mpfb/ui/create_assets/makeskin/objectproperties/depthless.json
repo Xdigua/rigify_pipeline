@@ -1,0 +1,8 @@
+{
+    "type": "boolean",
+    "name": "depthless",
+    "description": "该材质是否以无深度的方式渲染。你大概不会需要这个",
+    "label": "无深度",
+    "default": false,
+    "aliases": ["MhMsDepthless"]
+}

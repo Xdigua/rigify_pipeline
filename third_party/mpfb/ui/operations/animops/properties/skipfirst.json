@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "skipfirst",
+    "description": "假定首个关键帧与最后一个相同，并在下一次迭代中跳过它",
+    "label": "跳过第一帧",
+    "default": true
+}

@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "view",
+    "description": "将视图模式更改为渲染",
+    "label": "设置视图模式",
+    "default": true
+}

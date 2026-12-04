@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "multires_first",
+    "description": "将多级精度修改器放在修改器堆栈的首位",
+    "label": "多级精度优先",
+    "default": true
+}

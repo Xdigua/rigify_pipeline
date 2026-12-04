@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "roottrans",
+    "description": "允许根骨骼位移",
+    "label": "根骨骼平移",
+    "default": true
+}

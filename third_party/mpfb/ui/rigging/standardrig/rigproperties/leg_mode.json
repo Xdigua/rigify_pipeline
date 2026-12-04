@@ -1,0 +1,7 @@
+{
+    "type": "string",
+    "name": "leg_mode",
+    "description": "腿部处于哪种模式（FK/IK）",
+    "label": "腿部模式",
+    "default": ""
+}

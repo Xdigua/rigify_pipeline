@@ -1,0 +1,7 @@
+{
+    "type": "float",
+    "name": "muscle",
+    "description": "角色肌肉发达程度",
+    "label": "肌肉",
+    "default": 0.5
+}

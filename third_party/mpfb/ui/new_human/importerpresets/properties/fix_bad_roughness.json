@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "fix_bad_roughness",
+    "description": "一些旧的 MakeHuman 资产带有反转或格式错误的粗糙度设置。使用该设置时，材质会变得过于光亮。你可以尝试修复，但它也可能错误地“修复”一个本来就有意设为类似数值的材质",
+    "label": "修正异常的粗糙度",
+    "default": false
+}

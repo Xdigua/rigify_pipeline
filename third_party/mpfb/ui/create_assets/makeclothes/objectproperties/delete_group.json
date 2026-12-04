@@ -1,0 +1,8 @@
+{
+    "type": "string",
+    "name": "delete_group",
+    "description": "删除组的名称",
+    "label": "删除组",
+    "default": "Delete",
+    "aliases": ["MhDeleteGroup"]
+}

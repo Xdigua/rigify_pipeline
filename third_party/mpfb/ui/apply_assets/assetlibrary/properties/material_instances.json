@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "material_instances",
+    "description": "使用增强皮肤时，同时为额外顶点组创建实例并将它们放入材质槽。这意味着身体将同时获得例如身体材质和指甲材质",
+    "label": "材质实例",
+    "default": true
+}

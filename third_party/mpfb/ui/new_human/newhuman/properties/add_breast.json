@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "add_breast",
+    "description": "为创建的人体添加乳房宏观细节。如果上方禁用了表型，此项将被忽略",
+    "label": "添加乳房变形目标",
+    "default": true
+}

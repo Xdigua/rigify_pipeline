@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "clear_weights",
+    "description": "在加载新权重前移除网格上所有骨骼顶点组",
+    "label": "清除现有权重",
+    "default": true
+}

@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "discrete_age",
+    "description": "启用后，年龄会精确对齐到四个锚点之一（婴儿、儿童、青年或老年），而不是连续抽取",
+    "label": "离散年龄",
+    "default": false
+}

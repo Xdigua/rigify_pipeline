@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "add_subdiv_modifier",
+    "description": "为导入过程中创建的所有对象添加表面细分修改器",
+    "label": "添加表面细分修改器",
+    "default": true
+}

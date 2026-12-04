@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "overwrite",
+    "description": "覆盖现有材质而不询问",
+    "label": "覆盖",
+    "default": true
+}

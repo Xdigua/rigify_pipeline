@@ -1,0 +1,7 @@
+{
+    "type": "string",
+    "name": "author",
+    "description": "资产作者",
+    "label": "作者",
+    "default": ""
+}

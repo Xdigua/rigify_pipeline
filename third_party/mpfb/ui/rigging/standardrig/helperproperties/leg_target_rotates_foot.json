@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "leg_target_rotates_foot",
+    "description": "旋转 IK 目标骨骼时，也旋转脚部",
+    "label": "目标旋转脚部",
+    "default": true
+}

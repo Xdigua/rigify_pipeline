@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "create_specularmap",
+    "description": "为高光贴图创建占位符。请注意，通常你更需要的是粗糙度贴图。高光贴图与粗糙度贴图正好相反",
+    "label": "高光贴图",
+    "default": false
+}

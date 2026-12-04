@@ -1,0 +1,7 @@
+{
+    "type": "string",
+    "name": "name",
+    "description": "要保存的增强材质设置名称",
+    "label": "设置名称",
+    "default": ""
+}

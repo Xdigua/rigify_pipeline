@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "create_bumpmap",
+    "description": "为凹凸贴图创建占位符",
+    "label": "凹凸贴图",
+    "default": false
+}

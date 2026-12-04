@@ -1,0 +1,7 @@
+{
+    "type": "string",
+    "name": "tail_cube_name",
+    "description": "头部关节的名称",
+    "label": "尾部关节",
+    "default": ""
+}

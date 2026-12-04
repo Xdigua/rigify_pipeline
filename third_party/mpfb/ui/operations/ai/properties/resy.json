@@ -1,0 +1,7 @@
+{
+    "type": "int",
+    "name": "resy",
+    "description": "目标 OpenPose 画布的高度。它应当与你之后打算生成的图像高度一致。",
+    "label": "目标高度",
+    "default": 512
+}

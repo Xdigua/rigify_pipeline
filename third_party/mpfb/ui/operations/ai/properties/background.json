@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "background",
+    "description": "将视口背景更改为黑色",
+    "label": "更改背景",
+    "default": true
+}

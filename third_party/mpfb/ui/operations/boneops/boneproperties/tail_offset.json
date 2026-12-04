@@ -1,0 +1,7 @@
+{
+    "type": "vector_location",
+    "name": "tail_offset",
+    "description": "尾部的任意偏移",
+    "label": "尾部偏移",
+    "default": [0.0, 0.0, 0.0]
+}

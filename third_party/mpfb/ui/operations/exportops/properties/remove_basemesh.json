@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "remove_basemesh",
+    "description": "在导出副本上执行完所有相关操作后移除基础网格。如果使用人体代理，建议这样做",
+    "label": "移除基础网格",
+    "default": false
+}

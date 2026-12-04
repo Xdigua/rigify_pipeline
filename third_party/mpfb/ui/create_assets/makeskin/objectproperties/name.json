@@ -1,0 +1,8 @@
+{
+    "type": "string",
+    "name": "name",
+    "description": "该材质的名称。此名称用于导出，例如使用 mhx2 导出时",
+    "label": "名称",
+    "default": "new_material",
+    "aliases": ["MhMsName"]
+}

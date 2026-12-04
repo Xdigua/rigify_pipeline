@@ -1,0 +1,7 @@
+{
+    "type": "float",
+    "name": "asian",
+    "description": "亚洲人种变形目标对表型的影响程度",
+    "label": "亚洲人",
+    "default": 0.33
+}

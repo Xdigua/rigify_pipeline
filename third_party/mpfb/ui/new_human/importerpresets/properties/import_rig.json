@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "rig_as_parent",
+    "description": "如果导入了骨架，则把它用作其他已导入组件的父级。建议启用此项，否则无法调整姿态",
+    "label": "使用骨架作为父级",
+    "default": true
+}

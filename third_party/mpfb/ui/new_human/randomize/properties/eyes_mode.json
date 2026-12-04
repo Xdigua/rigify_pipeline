@@ -1,0 +1,12 @@
+{
+    "type": "enum",
+    "name": "eyes_mode",
+    "description": "为所创建人体添加哪种眼睛。实际上只存在两套眼睛，因此它们从下拉菜单中选取，而不是随机化",
+    "label": "眼睛",
+    "default": "LOWPOLY",
+    "items": [
+        ["DONOTADD", "Do not add eyes", "Do not attach any eyes to the created human", 1],
+        ["HIGHPOLY", "Add high-poly eyes", "Attach the high-poly eyes from the system asset pack", 2],
+        ["LOWPOLY", "Add low-poly eyes", "Attach the low-poly eyes from the system asset pack", 3]
+    ]
+}

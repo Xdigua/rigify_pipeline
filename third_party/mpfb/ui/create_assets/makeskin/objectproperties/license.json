@@ -1,0 +1,13 @@
+{
+    "type": "enum",
+    "name": "license",
+    "description": "设置材质的输出许可证。除了写入 MHMAT 文件之外，没有实际作用",
+    "label": "许可证",
+    "default": "CC0",
+    "items": [
+        ["CC0", "CC0", "Creative Commons Zero", 1],
+        ["CC-BY", "CC-BY", "Creative Commons Attribution", 2],
+        ["AGPL", "AGPL", "Affero Gnu Public License (don't use unless absolutely necessary)", 3]
+    ],
+    "aliases": ["MhMsMatLicense"]
+}

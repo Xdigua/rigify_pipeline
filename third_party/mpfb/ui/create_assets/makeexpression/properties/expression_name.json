@@ -1,0 +1,7 @@
+{
+    "type": "string",
+    "name": "expression_name",
+    "description": "保存表情所用的文件名。保存时会转为小写并用短横线分隔",
+    "label": "表情名称",
+    "default": ""
+}

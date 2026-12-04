@@ -1,0 +1,7 @@
+{
+    "type": "string",
+    "name": "skin_exclude",
+    "description": "绝不选择名称中包含这些逗号分隔关键词的皮肤。默认排除系统资产包中自带绘制服装的皮肤贴图",
+    "label": "名称不得包含",
+    "default": "special_suit"
+}

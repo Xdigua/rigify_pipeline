@@ -1,0 +1,8 @@
+{
+    "type": "boolean",
+    "name": "transparent",
+    "description": "当你预计对象会位于另一个透明对象前方时使用透明。MakeHuman 内部通过 alpha 通道只能渲染一个透明层。创建透明头发时请使用此项并关闭背面剔除",
+    "label": "透明",
+    "default": false,
+    "aliases": ["MhMsTransparent"]
+}

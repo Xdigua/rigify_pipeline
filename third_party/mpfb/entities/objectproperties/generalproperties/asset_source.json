@@ -1,0 +1,7 @@
+{
+    "type": "string",
+    "name": "asset_source",
+    "description": "若该资产来自（例如）MHCLO 文件，是哪个文件？",
+    "label": "资产来源",
+    "default": ""
+}

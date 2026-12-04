@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "produce",
+    "description": "将骨架转换为 Rigify 元骨架后，再执行生成步骤以产出最终骨架。仅对从 MakeHuman 导入的转换流程有效",
+    "label": "产出",
+    "default": true
+}

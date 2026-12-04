@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "create_displacementmap",
+    "description": "为置换贴图创建占位符",
+    "label": "置换贴图",
+    "default": false
+}

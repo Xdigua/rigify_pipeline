@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "detailed_helpers",
+    "description": "为辅助几何体指定详细顶点组。这样会创建裙子组、头发组等等。许多 MakeClothes 操作都需要它",
+    "label": "详细辅助顶点组",
+    "default": true
+}

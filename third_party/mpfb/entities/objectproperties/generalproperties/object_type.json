@@ -1,0 +1,8 @@
+{
+    "type": "string",
+    "name": "object_type",
+    "description": "该对象属于哪种 MPFB/MH 类型",
+    "label": "对象类型",
+    "default": "",
+    "aliases": ["MhObjectType"]
+}

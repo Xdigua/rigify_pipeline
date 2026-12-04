@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "hair_match_gender",
+    "description": "只挑选名称中包含角色性别的头发。默认关闭，因为很少有发型标注性别",
+    "label": "匹配性别",
+    "default": false
+}

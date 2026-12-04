@@ -1,0 +1,7 @@
+{
+    "type": "string",
+    "name": "roll_strategy",
+    "description": "用于设置骨骼滚转的策略",
+    "label": "滚转策略",
+    "default": ""
+}

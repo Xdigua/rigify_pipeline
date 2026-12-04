@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "create_subsurfaceColorMap",
+    "description": "为次表面颜色贴图创建占位符",
+    "label": "SSS 颜色贴图",
+    "default": false
+}

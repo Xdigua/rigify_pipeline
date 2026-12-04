@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "clothes_deep_search",
+    "description": "如果无法立即找到指定的服装，则通过匹配文件内容对它进行深度搜索。警告：此操作可能非常耗时",
+    "label": "服装深度搜索",
+    "default": false
+}

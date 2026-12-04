@@ -1,0 +1,8 @@
+{
+    "type": "string",
+    "name": "author",
+    "description": "该材质的作者。除了写入 mhmat 文件之外，几乎没有实际作用",
+    "label": "作者",
+    "default": "",
+    "aliases": ["MhMsAuthor"]
+}

@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "auto_generate_rigify",
+    "description": "建议：若创建的角色带有 rigify 元骨架，则同时从中生成完整的 rigify 骨架。禁用此项则只得到元骨架，稍后再手动运行生成",
+    "label": "如果使用 Rigify，还生成",
+    "default": true
+}

@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "create_diffuse",
+    "description": "为漫反射贴图创建占位符",
+    "label": "漫反射贴图",
+    "default": true
+}

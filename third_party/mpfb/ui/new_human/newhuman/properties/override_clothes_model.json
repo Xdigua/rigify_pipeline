@@ -1,0 +1,13 @@
+{
+    "type": "enum",
+    "name": "override_clothes_model",
+    "description": "服装（以及头发、眉毛等大多数身体部件）使用哪种材质模型",
+    "label": "服装材质",
+    "default": "PRESET",
+    "items": [
+        ["NONE", "No material", "Do not set a material at all, no matter what is said in the preset", 1],
+        ["PRESET", "From preset", "Use the material model specified in the preset", 2],
+        ["GAMEENGINE", "GameEngine (PBR)", "Use a simplistic PBR-style material for the clothes, without any procedural aspects at all. This is geared towards export to external applications", 3],
+        ["MAKESKIN", "MakeSkin (PBR)", "Use texture-based material for the clothes, without any particular procedural aspects. This is the material which is closest to the original MakeHuman materials", 4]
+    ]
+}

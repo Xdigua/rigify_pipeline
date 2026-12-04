@@ -1,0 +1,8 @@
+{
+    "type": "string",
+    "name": "uuid",
+    "description": "该资产的唯一标识符",
+    "label": "UUID",
+    "default": "",
+    "aliases": ["MhClothesUUID"]
+}

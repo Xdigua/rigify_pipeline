@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "batch_random_rotation",
+    "description": "让每个角色绕垂直轴随机旋转。关闭时，所有角色朝向一致",
+    "label": "随机旋转",
+    "default": true
+}

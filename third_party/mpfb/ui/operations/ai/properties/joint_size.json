@@ -1,0 +1,7 @@
+{
+    "type": "float",
+    "name": "joint_size",
+    "description": "所添加关节的半径。应根据角色的缩放比例及其在图像中的远近进行调整",
+    "label": "关节大小",
+    "default": 0.02
+}

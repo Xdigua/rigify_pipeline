@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "create_roughnessmap",
+    "description": "为粗糙度贴图创建占位符",
+    "label": "粗糙度贴图",
+    "default": false
+}

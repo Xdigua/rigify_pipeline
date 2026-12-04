@@ -1,0 +1,7 @@
+{
+    "type": "float",
+    "name": "batch_area_x_max",
+    "description": "角色散布矩形区域的 X 上界（随机放置）",
+    "label": "X 最大值",
+    "default": 5.0
+}

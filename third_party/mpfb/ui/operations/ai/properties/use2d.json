@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "use2d",
+    "description": "填充二维坐标结构。",
+    "label": "2D 坐标",
+    "default": true
+}

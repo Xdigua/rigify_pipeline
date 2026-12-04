@@ -1,0 +1,7 @@
+{
+    "type": "string",
+    "name": "importer_presets",
+    "description": "导入时要使用的预设名称；如果想使用预设框中的设置，则填“from ui”",
+    "label": "导入器预设",
+    "default": ""
+}

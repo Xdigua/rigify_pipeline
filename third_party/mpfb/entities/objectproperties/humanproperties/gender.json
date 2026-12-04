@@ -1,0 +1,7 @@
+{
+    "type": "float",
+    "name": "gender",
+    "description": "角色性别：0.0 为女性，1.0 为男性",
+    "label": "性别",
+    "default": 0.5
+}

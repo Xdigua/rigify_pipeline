@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "create_collection",
+    "description": "将导入内容放入以角色名称命名的新集合中",
+    "label": "创建集合",
+    "default": true
+}

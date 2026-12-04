@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "faceunits_arkit",
+    "description": "加载 ARKit 风格面部单元。如果烘焙形态键，则会在烘焙之后进行",
+    "label": "加载 ARKit 风格面部单元",
+    "default": false
+}

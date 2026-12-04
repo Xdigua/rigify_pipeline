@@ -1,0 +1,7 @@
+{
+    "type": "boolean",
+    "name": "reuse_textures",
+    "description": "如果当前材质已指定漫反射贴图和/或法线贴图，则尝试在新的 v2 皮肤材质中复用它们",
+    "label": "复用贴图",
+    "default": true
+}
