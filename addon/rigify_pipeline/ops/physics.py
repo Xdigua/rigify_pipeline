@@ -1,146 +1,275 @@
 # -*- coding: utf-8 -*-
-"""ops/physics.py —— MMD 刚体/关节（不建裙发，只给已有骨挂物理）。
+"""ops/physics.py —— MMD 刚体 / 关节（给已有骨挂物理，不建裙发）。
 
-用途：
-    * ``preset="body_collision"`` → 给躯干/四肢挂**被动碰撞体**（MMD 里布料、头发要撞的就是它们）
-    * ``preset="selected"``       → 给当前选中的骨挂刚体（想给哪块做物理就选哪些骨）
-    * ``add_joints=True``         → 在"父骨→子骨"之间补关节，让骨链能摆动
-
-MMD Tools 的 `rigid_body_add()` **不能传 kwargs**（friction/mass 会 TypeError），
-所以这里先无参调用建出刚体，再改 `obj.mmd_rigid` 的字段。
-`type` 是字符串枚举：'0' 静止 / '1' 物理 / '2' 物理+骨。
+这次的改动（相对上一版）：
+    1. **自动补 MMD 模型根**：mmd_tools 的 `rigid_body_add` / `joint_add` 都要求活动对象
+       挂在一个 `mmd_type == 'ROOT'` 的空物体下面，普通 Rigify 骨架没有这个根 →
+       以前直接报 `poll() failed`。现在会自动建一个根（已有就复用）。
+    2. **size 语义修正**：mmd_tools 的 `size` 是"目标骨长度的倍数"（默认 0.6），
+       不是米。上一版按米传，结果全被压成 0.01，形同没设。
+    3. **参数补齐**：质量 / 摩擦 / 弹性 / 线阻尼 / 角阻尼 / 碰撞组 / 碰撞屏蔽。
+    4. **预设扩充**：身体碰撞体 / 选中骨 / 骨链（自动串关节）/ 头发裙摆链。
+    5. 结果里回报每个刚体的名字、骨、形状、尺寸倍数，便于核对。
 """
 
 import bpy
 
 from .base import store
 
-# 身体碰撞体的默认骨（MMD 标准骨名；VRM 骨名也兼容）
+# 身体碰撞体默认骨（MMD 标准骨名 + VRM 命名兜底）
 BODY_COLLISION_BONES = [
     "上半身", "上半身2", "下半身", "首", "頭",
     "左腕", "左ひじ", "右手首", "右腕", "右ひじ", "右足", "右ひざ", "右足首",
     "左足", "左ひざ", "左足首", "左手首",
-    # VRM 命名兜底
     "Hips", "Spine", "Chest", "UpperChest", "Neck", "Head",
     "UpperArm.L", "LowerArm.L", "Hand.L", "UpperArm.R", "LowerArm.R", "Hand.R",
     "UpperLeg.L", "LowerLeg.L", "Foot.L", "UpperLeg.R", "LowerLeg.R", "Foot.R",
 ]
 
+TYPE_STATIC, TYPE_DYNAMIC, TYPE_DYNAMIC_BONE = '0', '1', '2'
+
 
 def _find_arm(name=None):
     if name:
-        return bpy.data.objects.get(name)
+        obj = bpy.data.objects.get(name)
+        return obj if obj and obj.type == 'ARMATURE' else None
     obj = bpy.context.view_layer.objects.active
     if obj and obj.type == 'ARMATURE':
         return obj
+    if obj and obj.parent and obj.parent.type == 'ARMATURE':
+        return obj.parent
     return next((o for o in bpy.context.scene.objects if o.type == 'ARMATURE'), None)
 
 
-def add_rigid_bodies(armature_name=None, preset="body_collision", rigid_type='0',
-                     shape='CAPSULE', size=0.05, group=0, add_joints=False):
-    """给骨挂刚体；preset='selected' 时用当前选中的 pose 骨。"""
+def find_mmd_root(arm):
+    """沿父级往上找 mmd_type == 'ROOT' 的空物体。"""
+    o = arm
+    while o is not None:
+        if getattr(o, "mmd_type", None) == 'ROOT':
+            return o
+        o = o.parent
+    return None
+
+
+def ensure_mmd_root(arm, name=""):
+    """没有 MMD 模型根就建一个，并把骨架挂进去（mmd_tools 的算子都要求这个根）。"""
+    root = find_mmd_root(arm)
+    if root is not None:
+        return root, False
+    root = bpy.data.objects.new(name or (arm.name + "_MMD"), None)
+    root.mmd_type = 'ROOT'
+    root.empty_display_type = 'PLAIN_AXES'
+    root.empty_display_size = 0.2
+    col = arm.users_collection[0] if arm.users_collection else bpy.context.scene.collection
+    col.objects.link(root)
+    root.matrix_world = arm.matrix_world.copy()
+    arm.parent = root
+    arm.matrix_parent_inverse = root.matrix_world.inverted()
+    return root, True
+
+
+def _pose_mode(arm):
+    bpy.context.view_layer.objects.active = arm
+    if bpy.context.mode != 'OBJECT':
+        bpy.ops.object.mode_set(mode='OBJECT')
+    arm.select_set(True)
+    bpy.ops.object.mode_set(mode='POSE')
+
+
+def _picked_bones(arm, preset):
+    if preset in ("selected", "chain", "selected_chain"):
+        picked = [pb.name for pb in arm.pose.bones if pb.select]
+        if not picked:
+            return [], "没有选中任何骨（先到姿态模式选骨，或在面板里勾上要加物理的骨）"
+        return picked, None
+    picked = [n for n in BODY_COLLISION_BONES if n in arm.data.bones]
+    seen, uniq = set(), []
+    for n in picked:
+        if n not in seen:
+            seen.add(n)
+            uniq.append(n)
+    if not uniq:
+        return [], "预设骨一个都不存在（骨架既不是 MMD 也不是 VRM 命名）"
+    return uniq, None
+
+
+def add_rigid_bodies(armature_name=None, preset="body_collision", rigid_type=TYPE_STATIC,
+                     shape='CAPSULE', size=0.6, mass=1.0, friction=0.5, bounce=0.0,
+                     linear_damping=0.04, angular_damping=0.1, group=0,
+                     add_joints=False, joint_type="", collection=""):
+    """给骨挂刚体。size 是**骨长倍数**（不是米）。"""
     arm = _find_arm(armature_name)
     if arm is None:
         return {"ok": False, "error": "没找到骨架"}
 
-    if bpy.context.mode != 'OBJECT':
-        bpy.ops.object.mode_set(mode='OBJECT')
-    bpy.context.view_layer.objects.active = arm
+    picked, err = _picked_bones(arm, preset)
+    if err:
+        return {"ok": False, "error": err}
 
-    if preset == "selected":
-        picked = [pb.name for pb in arm.pose.bones if pb.select]
-        if not picked:
-            return {"ok": False, "error": "没有选中任何骨（先到姿态模式选骨）"}
-    else:
-        picked = [n for n in BODY_COLLISION_BONES if n in arm.data.bones]
-        # 去重（VRM/MMD 两套名字可能同时存在）
-        seen, uniq = set(), []
-        for n in picked:
-            if n not in seen:
-                seen.add(n)
-                uniq.append(n)
-        picked = uniq
-    if not picked:
-        return {"ok": False, "error": "预设骨一个都不存在（骨架既不是 MMD 也不是 VRM 命名）"}
+    root, created_root = ensure_mmd_root(arm)
+    before = {o.name for o in bpy.data.objects if getattr(o, "mmd_type", None) == 'RIGID_BODY'}
 
-    bpy.ops.object.mode_set(mode='POSE')
+    _pose_mode(arm)
     bpy.ops.pose.select_all(action='DESELECT')
     for n in picked:
         arm.pose.bones[n].select = True
+    size3 = (size, size, size)
     try:
-        bpy.ops.mmd_tools.rigid_body_add()          # 关键：不传 kwargs
+        bpy.ops.mmd_tools.rigid_body_add(
+            rigid_type=str(rigid_type), rigid_shape=shape, size=size3,
+            mass=mass, friction=friction, bounce=bounce,
+            linear_damping=linear_damping, angular_damping=angular_damping,
+            collision_group_number=group)
     except Exception as exc:
         bpy.ops.object.mode_set(mode='OBJECT')
         return {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
     bpy.ops.object.mode_set(mode='OBJECT')
 
-    # 注意：这个版本的 mmd_rigid.bone 是**字符串**（骨名），不是 Bone 对象
     bodies = [o for o in bpy.data.objects
-              if getattr(o, "mmd_type", None) == 'RIGID_BODY'
-              and str(o.mmd_rigid.bone) in picked]
+              if getattr(o, "mmd_type", None) == 'RIGID_BODY' and o.name not in before]
+    # 兜底：某些版本按骨名匹配更可靠
+    if not bodies:
+        bodies = [o for o in bpy.data.objects
+                  if getattr(o, "mmd_type", None) == 'RIGID_BODY'
+                  and str(o.mmd_rigid.bone) in picked]
     for o in bodies:
         rb = o.mmd_rigid
-        rb.type = rigid_type
+        rb.type = str(rigid_type)
         rb.shape = shape
-        rb.size = (size, size, size)
+        rb.size = size3
         rb.collision_group_number = group
 
-    joints = 0
-    if add_joints:
+    joints, joint_errors = 0, []
+    want_joints = add_joints or preset in ("chain", "selected_chain")
+    if want_joints:
         by_bone = {str(o.mmd_rigid.bone): o for o in bodies}
         for n in picked:
             pb = arm.pose.bones.get(n)
-            parent = pb.parent.name if pb and pb.parent else None
-            if parent and parent in by_bone and n in by_bone:
-                bpy.ops.object.select_all(action='DESELECT')
-                by_bone[parent].select_set(True)
-                by_bone[n].select_set(True)
-                bpy.context.view_layer.objects.active = by_bone[parent]
+            if pb is None or pb.parent is None:
+                continue
+            parent = pb.parent.name
+            if parent not in by_bone or n not in by_bone:
+                continue
+            bpy.ops.object.select_all(action='DESELECT')
+            by_bone[parent].select_set(True)
+            by_bone[n].select_set(True)
+            bpy.context.view_layer.objects.active = by_bone[parent]
+            try:
+                bpy.ops.mmd_tools.joint_add()
+                joints += 1
+            except Exception as exc:
+                joint_errors.append(f"{parent}→{n}: {type(exc).__name__}")
+    if joint_type:
+        for o in bpy.data.objects:
+            if getattr(o, "mmd_type", None) == 'JOINT' and hasattr(o.mmd_joint, "type"):
                 try:
-                    bpy.ops.mmd_tools.joint_add()
-                    joints += 1
+                    o.mmd_joint.type = joint_type
                 except Exception:
                     pass
 
-    return {"ok": True, "armature": arm.name, "preset": preset,
+    if collection:
+        col = bpy.data.collections.get(collection)
+        if col is not None:
+            for o in bodies:
+                if o.name not in col.objects:
+                    col.objects.link(o)
+
+    return {"ok": True, "armature": arm.name, "root": root.name,
+            "root_created": created_root, "preset": preset,
             "rigid_bodies": len(bodies), "joints": joints,
-            "bones": picked[:12], "type": rigid_type, "shape": shape}
+            "type": str(rigid_type), "shape": shape, "size_multiplier": size,
+            "mass": mass, "friction": friction, "bounce": bounce,
+            "collision_group": group,
+            "bones": picked[:16], "bone_total": len(picked),
+            "detail": [{"name": o.name, "bone": str(o.mmd_rigid.bone),
+                        "shape": o.mmd_rigid.shape} for o in bodies[:16]],
+            "joint_errors": joint_errors[:5]}
 
 
 class RP_OT_add_physics(bpy.types.Operator):
     bl_idname = "rp.add_physics_mmd"
     bl_label = "加刚体（MMD 物理）"
-    bl_description = ("给骨架挂 MMD 刚体：预设=身体碰撞体（躯干四肢被动碰撞）或只给选中骨；"
-                      "可选在父骨→子骨之间补关节。不建裙发，只给已有骨挂物理")
+    bl_description = ("给骨挂 MMD 刚体：自动补 MMD 模型根；"
+                      "预设=身体碰撞体 / 只给选中骨 / 骨链（自动串关节）；"
+                      "尺寸按骨长倍数，可设质量·摩擦·弹性·阻尼·碰撞组")
     bl_options = {'REGISTER', 'UNDO'}
 
     preset: bpy.props.EnumProperty(
         name="预设",
-        items=[("body_collision", "身体碰撞体（躯干+四肢）", "MMD 里布料/头发要撞的就是这些"),
-               ("selected", "只给选中的骨", "先去姿态模式选骨")],
+        items=[("body_collision", "身体碰撞体", "躯干+四肢的被动碰撞体，布料头发撞它"),
+               ("selected", "只给选中的骨", "姿态模式里选好的骨"),
+               ("chain", "选中骨 + 自动关节", "到姿态模式选一条骨链（头发/裙摆/尾巴）")],
         default="body_collision")
     rigid_type: bpy.props.EnumProperty(
         name="刚体类型",
-        items=[('0', "静止（碰撞用）", ""), ('1', "物理（受重力）", ""), ('2', "物理+骨", "")],
-        default='0')
+        items=[(TYPE_STATIC, "静止（碰撞用）", "位置由骨决定，不参与物理"),
+               (TYPE_DYNAMIC, "物理（受重力）", "骨跟着刚体走"),
+               (TYPE_DYNAMIC_BONE, "物理+骨", "骨与刚体混合驱动")],
+        default=TYPE_STATIC)
     shape: bpy.props.EnumProperty(
         name="形状", items=[("CAPSULE", "胶囊", ""), ("BOX", "方块", ""), ("SPHERE", "球", "")],
         default="CAPSULE")
-    size: bpy.props.FloatProperty(name="尺寸 (m)", default=0.05, min=0.005, max=1.0)
+    size: bpy.props.FloatProperty(name="尺寸（骨长倍数）", default=0.6, min=0.05, max=5.0,
+                                 description="0.6 = 骨头长度的 60%")
+    mass: bpy.props.FloatProperty(name="质量", default=1.0, min=0.001, max=100.0)
+    friction: bpy.props.FloatProperty(name="摩擦", default=0.5, min=0.0, max=1.0)
+    bounce: bpy.props.FloatProperty(name="弹性", default=0.0, min=0.0, max=1.0)
+    linear_damping: bpy.props.FloatProperty(name="线阻尼", default=0.04, min=0.0, max=1.0)
+    angular_damping: bpy.props.FloatProperty(name="角阻尼", default=0.1, min=0.0, max=1.0)
     group: bpy.props.IntProperty(name="碰撞组", default=0, min=0, max=15)
-    add_joints: bpy.props.BoolProperty(name="补关节（父骨→子骨）", default=False)
+    add_joints: bpy.props.BoolProperty(name="补关节", default=False,
+                                       description="按父骨→子骨成对建关节，让骨链能摆动")
     armature_name: bpy.props.StringProperty(name="骨架名", default="")
+    collection: bpy.props.StringProperty(name="放进集合", default="")
 
     def execute(self, context):
-        rep = add_rigid_bodies(self.armature_name or None, self.preset, self.rigid_type,
-                               self.shape, self.size, self.group, self.add_joints)
+        rep = add_rigid_bodies(
+            self.armature_name or None, self.preset, self.rigid_type, self.shape,
+            self.size, self.mass, self.friction, self.bounce,
+            self.linear_damping, self.angular_damping, self.group,
+            self.add_joints, "", self.collection)
         if not rep.get("ok"):
             store(rep)
             self.report({'ERROR'}, rep.get("error", "加刚体失败"))
             return {'CANCELLED'}
         store(rep)
-        self.report({'INFO'}, f"刚体 {rep['rigid_bodies']} 个，关节 {rep['joints']} 个")
+        extra = "（已自动建 MMD 模型根）" if rep.get("root_created") else ""
+        self.report({'INFO'}, f"刚体 {rep['rigid_bodies']} 个，关节 {rep['joints']} 个{extra}")
         return {'FINISHED'}
 
 
 CLASSES = (RP_OT_add_physics,)
+
+
+# ---------------------------------------------------------------- 场景属性（面板用）
+_PRESETS = [("body_collision", "身体碰撞体", "躯干+四肢的被动碰撞体"),
+            ("selected", "选中骨", "姿态模式选好的骨"),
+            ("chain", "选中骨链+关节", "头发/裙摆/尾巴这种骨链")]
+
+
+def register_props():
+    S = bpy.types.Scene
+    S.rp_physics_preset = bpy.props.EnumProperty(name="预设", items=_PRESETS, default="body_collision")
+    S.rp_physics_type = bpy.props.EnumProperty(
+        name="类型",
+        items=[(TYPE_STATIC, "静止", "碰撞用，不动"),
+               (TYPE_DYNAMIC, "物理", "受重力"),
+               (TYPE_DYNAMIC_BONE, "物理+骨", "混合驱动")],
+        default=TYPE_STATIC)
+    S.rp_physics_shape = bpy.props.EnumProperty(
+        name="形状", items=[("CAPSULE", "胶囊", ""), ("BOX", "方块", ""), ("SPHERE", "球", "")],
+        default="CAPSULE")
+    S.rp_physics_size = bpy.props.FloatProperty(name="尺寸", default=0.6, min=0.05, max=5.0,
+                                               description="骨长的倍数，0.6 = 60%")
+    S.rp_physics_mass = bpy.props.FloatProperty(name="质量", default=1.0, min=0.001, max=100.0)
+    S.rp_physics_friction = bpy.props.FloatProperty(name="摩擦", default=0.5, min=0.0, max=1.0)
+    S.rp_physics_bounce = bpy.props.FloatProperty(name="弹性", default=0.0, min=0.0, max=1.0)
+    S.rp_physics_group = bpy.props.IntProperty(name="碰撞组", default=0, min=0, max=15)
+    S.rp_physics_joints = bpy.props.BoolProperty(name="补关节", default=True,
+                                                description="父骨→子骨自动建关节")
+
+
+def unregister_props():
+    for n in ("preset", "type", "shape", "size", "mass", "friction", "bounce", "group", "joints"):
+        if hasattr(bpy.types.Scene, "rp_physics_" + n):
+            delattr(bpy.types.Scene, "rp_physics_" + n)

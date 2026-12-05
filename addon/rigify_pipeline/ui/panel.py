@@ -233,13 +233,43 @@ class RP_PT_rig(bpy.types.Panel):
             op.jiggle = sc.rp_rig_jiggle
             op.physics = sc.rp_rig_physics
 
-        def _extra(box):
+        def _display(box):
             box.prop(sc, "rp_bone_view", text="显示")
-            op = box.operator("rp.add_physics_mmd", text="给选中骨加刚体", icon='PHYSICS')
-            op.preset, op.rigid_type = "selected", '1'
+
+        def _physics(box):
+            r1 = box.row(align=True)
+            r1.prop(sc, "rp_physics_preset", text="")
+            r1.prop(sc, "rp_physics_type", text="")
+            r2 = box.row(align=True)
+            r2.prop(sc, "rp_physics_shape", text="形状")
+            r2.prop(sc, "rp_physics_size", text="尺寸")
+            r3 = box.row(align=True)
+            r3.prop(sc, "rp_physics_mass", text="质量")
+            r3.prop(sc, "rp_physics_friction", text="摩擦")
+            r3.prop(sc, "rp_physics_bounce", text="弹性")
+            r4 = box.row(align=True)
+            r4.prop(sc, "rp_physics_group", text="碰撞组")
+            r4.prop(sc, "rp_physics_joints", text="补关节")
+            op = box.operator("rp.add_physics_mmd", text="★ 加刚体", icon='PHYSICS')
+            op.preset = sc.rp_physics_preset
+            op.rigid_type = sc.rp_physics_type
+            op.shape = sc.rp_physics_shape
+            op.size = sc.rp_physics_size
+            op.mass = sc.rp_physics_mass
+            op.friction = sc.rp_physics_friction
+            op.bounce = sc.rp_physics_bounce
+            op.group = sc.rp_physics_group
+            op.add_joints = sc.rp_physics_joints
+            act = context.active_object
+            col_name = ""
+            if act is not None:
+                col = act.users_collection[0] if act.users_collection else None
+                col_name = col.name if col else ""
+            op.collection = col_name
 
         _safe(_rig, col.box(), "绑定/骨架")
-        _safe(_extra, col.box(), "绑定/其它")
+        _safe(_display, col.box(), "绑定/显示")
+        _safe(_physics, col.box(), "绑定/物理")
 
 
 # ---------------------------------------------------------------- 权重

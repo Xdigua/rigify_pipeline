@@ -52,7 +52,7 @@ def register():
     _purge_legacy()
     for cls in CLASSES:
         bpy.utils.register_class(cls)
-    for mod in ("viewtools", "build_rig", "vrm", "core", "weight_step"):
+    for mod in ("viewtools", "build_rig", "vrm", "core", "weight_step", "physics"):
         try:
             mod_obj = __import__(f"{__name__}.{mod}", fromlist=["register_props"])
             mod_obj.register_props()
@@ -61,7 +61,7 @@ def register():
 
 
 def unregister():
-    for mod in ("core", "vrm", "build_rig", "viewtools"):
+    for mod in ("core", "vrm", "build_rig", "viewtools", "physics"):
         try:
             mod_obj = __import__(f"{__name__}.{mod}", fromlist=["unregister_props"])
             mod_obj.unregister_props()

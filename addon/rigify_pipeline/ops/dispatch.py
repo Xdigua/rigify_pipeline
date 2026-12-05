@@ -52,8 +52,10 @@ TOOLS = {
     "update_finger_corrective": ("rp.update_finger_corrective", ("mesh_name", "strength", "max_angle"), "write"),
     "split_materials": ("rp.split_materials", ("mesh_name", "head_z", "hand_x"), "write"),
     "limb_corrective": ("rp.limb_corrective", ("mesh_name", "inflate"), "write"),
-    "add_physics_mmd": ("rp.add_physics_mmd", ("preset", "rigid_type", "shape", "size", "group",
-                                                  "add_joints", "armature_name"), "write"),
+    "add_physics_mmd": ("rp.add_physics_mmd", ("preset", "rigid_type", "shape", "size", "mass",
+                                                  "friction", "bounce", "linear_damping",
+                                                  "angular_damping", "group", "add_joints",
+                                                  "armature_name", "collection"), "write"),
     "init_project": ("rp.init_project", ("root", "dry_run"), "write"),
 
     "pack_and_clean": ("rp.pack_and_clean", (), "write"),

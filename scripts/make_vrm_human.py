@@ -128,6 +128,51 @@ for _side, _en in (("L", "left"), ("R", "right")):
 # bpy.ops.mpfb.* 会炸 `'Context' object has no attribute 'active_object'`。
 # 统一用带窗口的 temp_override 包一层，面板点击时这层是空操作。
 # ---------------------------------------------------------------------------
+# ---------------------------------------------------------------- 集合管理
+def new_model_collection(prefix="人体"):
+    """每次生成都开一个新集合（人体_001、人体_002…），避免多个模型混在一起。"""
+    n = 1
+    while bpy.data.collections.get(f"{prefix}_{n:03d}") is not None:
+        n += 1
+    col = bpy.data.collections.new(f"{prefix}_{n:03d}")
+    bpy.context.scene.collection.children.link(col)
+    return col
+
+
+def adopt_into(col, *objs):
+    """把对象移进目标集合（从其它集合里摘掉，避免一个物体挂多处）。"""
+    if col is None:
+        return
+    for o in objs:
+        if o is None:
+            continue
+        if o.name not in col.objects:
+            col.objects.link(o)
+        for c in list(o.users_collection):
+            if c != col:
+                c.objects.unlink(o)
+
+
+def focus_collection(col):
+    """把目标集合设为活动集合，后续 MPFB 新建的辅助物体会落进来。"""
+    if col is None:
+        return
+    vl = bpy.context.view_layer
+
+    def walk(lc):
+        if lc.collection == col:
+            return lc
+        for child in lc.children:
+            r = walk(child)
+            if r is not None:
+                return r
+        return None
+
+    lc = walk(vl.layer_collection)
+    if lc is not None:
+        vl.active_layer_collection = lc
+
+
 def _ctx_override():
     """拿一个带 3D 视图的窗口上下文。
 
@@ -691,6 +736,10 @@ def make_vrm_human(argv=None):
             report["error"] = "MPFB 建人体失败（HumanService 与算子都不可用）"
             return report
         report["steps"].append("create_human(" + _describe_phenotype(pheno) + ")")
+        _col = new_model_collection()
+        adopt_into(_col, mesh)
+        focus_collection(_col)
+        report["collection"] = _col.name
 
 
     # ---- 只建模：给出一个干净的网格就收工（不建骨架 / 不迁权重 / 不做 VRM）----
@@ -748,6 +797,9 @@ def make_vrm_human(argv=None):
     report["tpose_dims"] = [round(v, 3) for v in mesh.dimensions]
 
     arm, bones = build_vrm_rig(mesh, src_rig)
+    if report.get("collection"):
+        adopt_into(bpy.data.collections.get(report["collection"]), mesh, arm)
+        focus_collection(bpy.data.collections.get(report["collection"]))
     report["vrm_rig"] = arm.name
     report["bones"] = bones
     report["bone_count"] = len(bones)

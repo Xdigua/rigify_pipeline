@@ -15,7 +15,7 @@ result = json.loads(bpy.context.scene["rp_last_json"])["result"]
 | tool | 算子 idname | 中文名 | 允许参数 | 读/写 |
 |---|---|---|---|---|
 | `add_jiggle_bones` | `rp.add_jiggle_bones` | 加软组织抖动（胸/臀） | parts, weight, spring, mesh_name, armature_name | 写 |
-| `add_physics_mmd` | `rp.add_physics_mmd` | 加刚体（MMD 物理） | preset, rigid_type, shape, size, group, add_joints, armature_name | 写 |
+| `add_physics_mmd` | `rp.add_physics_mmd` | 加刚体（MMD 物理） | preset, rigid_type, shape, size, mass, friction, bounce, linear_damping, angular_damping, group, add_joints, armature_name, collection | 写 |
 | `asset_objects` | `rp.asset_objects` | 列出资产对象 | blend_path | 读 |
 | `audit_actions` | `rp.audit_actions` | 动作清单体检 | — | 读 |
 | `audit_weights` | `rp.audit_weights` | 权重体检 | — | 读 |
@@ -48,7 +48,7 @@ result = json.loads(bpy.context.scene["rp_last_json"])["result"]
 | 算子 | 中文名 | 说明 |
 |---|---|---|
 | `rp.add_jiggle_bones` | 加软组织抖动（胸/臀） | 建 JIGL_ 抖动骨并把胸/臀区域 55% 权重分给它；有 VRM 插件时自动挂 SpringBone |
-| `rp.add_physics_mmd` | 加刚体（MMD 物理） | 给骨架挂 MMD 刚体：预设=身体碰撞体（躯干四肢被动碰撞）或只给选中骨；可选在父骨→子骨之间补关节。不建裙发，只给已有骨挂物理 |
+| `rp.add_physics_mmd` | 加刚体（MMD 物理） | 给骨挂 MMD 刚体：自动补 MMD 模型根；预设=身体碰撞体 / 只给选中骨 / 骨链（自动串关节）；尺寸按骨长倍数，可设质量·摩擦·弹性·阻尼·碰撞组 |
 | `rp.asset_objects` | 列出资产对象 | 只读：列出一个 .blend 资产文件里的对象名（挑好再填进「对象名」） |
 | `rp.audit_actions` | 动作清单体检 | 只读：动作命名、帧范围、循环接缝、NLA 归档情况 |
 | `rp.audit_weights` | 权重体检 | 只读：零权重顶点、权重和≠1、影响骨>4、非骨骼组、空变形骨 |
