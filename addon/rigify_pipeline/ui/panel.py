@@ -255,11 +255,13 @@ class RP_PT_rig(bpy.types.Panel):
             box.prop(sc, "rp_bone_view", text="显示")
 
         def _physics(box):
+            r0 = box.row(align=True)
+            r0.prop(sc, "rp_physics_feel", text="手感")
+            r0.prop(sc, "rp_physics_preset", text="")
             r1 = box.row(align=True)
-            r1.prop(sc, "rp_physics_preset", text="")
             r1.prop(sc, "rp_physics_type", text="")
+            r1.prop(sc, "rp_physics_shape", text="")
             r2 = box.row(align=True)
-            r2.prop(sc, "rp_physics_shape", text="形状")
             r2.prop(sc, "rp_physics_size", text="尺寸")
             r3 = box.row(align=True)
             r3.prop(sc, "rp_physics_mass", text="质量")
@@ -276,6 +278,7 @@ class RP_PT_rig(bpy.types.Panel):
             r7.prop(sc, "rp_physics_taper", text="软化")
             r7.prop(sc, "rp_physics_limit", text="摆角")
             op = box.operator("rp.add_physics_mmd", text="★ 加刚体", icon='PHYSICS')
+            op.feel = sc.rp_physics_feel
             op.preset = sc.rp_physics_preset
             op.rigid_type = sc.rp_physics_type
             op.shape = sc.rp_physics_shape
@@ -311,6 +314,8 @@ class RP_PT_rig(bpy.types.Panel):
             btn.segments = 4
             btn.direction = 'inherit'
             btn.add_physics = True
+            btn.mirror = sc.rp_chain_mirror
+            box.prop(sc, "rp_chain_mirror", text="左右镜像建链")
 
         _safe(_rig, col.box(), "绑定/骨架")
         _safe(_display, col.box(), "绑定/显示")

@@ -248,6 +248,37 @@ def tune_joints(arm, stiffness=0.5, taper=0.4, limit_deg=45.0, damping=0.5):
     return done
 
 
+# ---------------------------------------------------------------- 手感预设
+FEELS = {
+    "long_hair": dict(label="长直发", mass=0.6, friction=0.4, bounce=0.0,
+                      angular_damping=0.6, size=0.5,
+                      joint_stiffness=0.6, joint_taper=0.5, joint_limit_deg=35),
+    "curly_hair": dict(label="卷发", mass=0.4, friction=0.45, bounce=0.05,
+                       angular_damping=0.85, size=0.45,
+                       joint_stiffness=1.2, joint_taper=0.6, joint_limit_deg=25),
+    "skirt": dict(label="百褶裙", mass=1.2, friction=0.6, bounce=0.0,
+                  angular_damping=0.5, size=0.55,
+                  joint_stiffness=0.8, joint_taper=0.3, joint_limit_deg=20),
+    "cape": dict(label="披风", mass=0.9, friction=0.3, bounce=0.0,
+                 angular_damping=0.4, size=0.6,
+                 joint_stiffness=0.4, joint_taper=0.2, joint_limit_deg=50),
+}
+
+FEEL_ITEMS = [("custom", "自定义", "用手填的数值")] + \
+             [(k, v["label"], "") for k, v in FEELS.items()]
+
+
+def apply_feel(feel, params):
+    """把预设里的参数覆盖到 params（不改 feel='custom'）。"""
+    if feel in FEELS:
+        merged = dict(params)
+        for k, v in FEELS[feel].items():
+            if k != "label":
+                merged[k] = v
+        return merged
+    return params
+
+
 def add_rigid_bodies(armature_name=None, preset="body_collision", rigid_type=TYPE_STATIC,
                      shape='CAPSULE', size=0.6, mass=1.0, friction=0.5, bounce=0.0,
                      linear_damping=0.04, angular_damping=0.1, group=0,
@@ -412,6 +443,8 @@ class RP_OT_add_physics(bpy.types.Operator):
                                        description="按父骨→子骨成对建关节，让骨链能摆动")
     armature_name: bpy.props.StringProperty(name="骨架名", default="")
     collection: bpy.props.StringProperty(name="放进集合", default="")
+    feel: bpy.props.EnumProperty(name="手感预设", items=FEEL_ITEMS, default="custom",
+                                 description="选一个就覆盖下面的质量/阻尼/刚度等数值")
     joint_stiffness: bpy.props.FloatProperty(name="关节刚度", default=0.5, min=0.0, max=10.0,
                                             description="角弹簧刚度；0=不设，头发/裙摆 0.3~2")
     joint_taper: bpy.props.FloatProperty(name="逐节软化", default=0.4, min=0.0, max=1.0,
@@ -425,13 +458,19 @@ class RP_OT_add_physics(bpy.types.Operator):
                                           description="同一骨架上再点一次时，先删掉旧的刚体与关节，避免叠加")
 
     def execute(self, context):
+        params = apply_feel(self.feel, dict(
+            size=self.size, mass=self.mass, friction=self.friction, bounce=self.bounce,
+            linear_damping=self.linear_damping, angular_damping=self.angular_damping,
+            joint_stiffness=self.joint_stiffness, joint_taper=self.joint_taper,
+            joint_limit_deg=self.joint_limit_deg))
         rep = add_rigid_bodies(
             self.armature_name or None, self.preset, self.rigid_type, self.shape,
-            self.size, self.mass, self.friction, self.bounce,
-            self.linear_damping, self.angular_damping, self.group,
+            params["size"], params["mass"], params["friction"], params["bounce"],
+            params["linear_damping"], params["angular_damping"], self.group,
             self.add_joints, "", self.collection, self.clear_existing, self.bind_bones,
-            self.anchor_root, self.joint_stiffness, self.joint_taper,
-            self.joint_limit_deg)
+            self.anchor_root, params["joint_stiffness"], params["joint_taper"],
+            params["joint_limit_deg"])
+        rep["feel"] = self.feel
         if not rep.get("ok"):
             store(rep)
             self.report({'ERROR'}, rep.get("error", "加刚体失败"))
@@ -471,6 +510,7 @@ def register_props():
     S.rp_physics_group = bpy.props.IntProperty(name="碰撞组", default=0, min=0, max=15)
     S.rp_physics_joints = bpy.props.BoolProperty(name="补关节", default=True,
                                                 description="父骨→子骨自动建关节")
+    S.rp_physics_feel = bpy.props.EnumProperty(name="手感", items=FEEL_ITEMS, default="custom")
     S.rp_physics_stiffness = bpy.props.FloatProperty(name="关节刚度", default=0.5, min=0.0, max=10.0)
     S.rp_physics_taper = bpy.props.FloatProperty(name="逐节软化", default=0.4, min=0.0, max=1.0)
     S.rp_physics_limit = bpy.props.FloatProperty(name="每节摆角", default=45.0, min=1.0, max=180.0)
@@ -484,6 +524,6 @@ def register_props():
 
 def unregister_props():
     for n in ("preset", "type", "shape", "size", "mass", "friction", "bounce", "group",
-              "joints", "clear", "bind", "anchor", "stiffness", "taper", "limit"):
+              "joints", "clear", "bind", "anchor", "stiffness", "taper", "limit", "feel"):
         if hasattr(bpy.types.Scene, "rp_physics_" + n):
             delattr(bpy.types.Scene, "rp_physics_" + n)

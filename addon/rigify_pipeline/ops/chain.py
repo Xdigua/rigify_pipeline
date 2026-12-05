@@ -18,6 +18,20 @@ from .base import store
 from . import physics as PH
 
 
+_PAIRS = [(".L", ".R"), ("_L", "_R"), ("-L", "-R"), ("_l", "_r"), ("-l", "-r"),
+          ("l-", "r-"), ("left", "right"), ("Left", "Right"), ("左", "右")]
+
+
+def mirror_name(name):
+    """把名字里的左右互换；换不了就返回 None。"""
+    for a, b in _PAIRS:
+        if a in name:
+            return name.replace(a, b, 1)
+        if b in name:
+            return name.replace(b, a, 1)
+    return None
+
+
 def _find_arm(name=None):
     if name:
         o = bpy.data.objects.get(name)
@@ -32,7 +46,7 @@ def make_bone_chains(armature_name=None, segments=4, length_factor=0.9,
                      direction="inherit", custom_vec=(0.0, 0.0, -1.0),
                      prefix="", add_physics=True, mass=1.0, angular_damping=0.5,
                      size=0.6, group=0, clear_physics=False,
-                     joint_stiffness=0.5, joint_taper=0.4):
+                     joint_stiffness=0.5, joint_taper=0.4, mirror=False):
     arm = _find_arm(armature_name)
     if arm is None:
         return {"ok": False, "error": "没找到骨架"}
@@ -85,6 +99,31 @@ def make_bone_chains(armature_name=None, segments=4, length_factor=0.9,
             chain_names.append(name)
             created.append(name)
         info.append({"source": src_name, "segments": chain_names})
+
+        if mirror:
+            twin = mirror_name(src_name)
+            twin_src = eb.get(twin) if twin else None
+            if twin_src is not None:
+                twin_names = []
+                parent = twin_src
+                for base_name in chain_names:
+                    mname = mirror_name(base_name) or f"{base_name}_mirror"
+                    src_bone = eb.get(base_name)
+                    new = eb.new(mname)
+                    if src_bone is not None:
+                        # 直接镜像原始那一节的坐标（x 取负），不要对已镜像的父骨再取负
+                        new.head = Vector((-src_bone.head.x, src_bone.head.y, src_bone.head.z))
+                        new.tail = Vector((-src_bone.tail.x, src_bone.tail.y, src_bone.tail.z))
+                        new.roll = -src_bone.roll
+                    else:
+                        new.head = Vector((-parent.tail.x, parent.tail.y, parent.tail.z))
+                        new.tail = new.head + Vector((0.0, 0.0, -seg_len))
+                    new.parent = parent
+                    new.use_connect = True
+                    parent = new
+                    twin_names.append(mname)
+                    created.append(mname)
+                info.append({"source": twin, "segments": twin_names, "mirrored": True})
 
     bpy.ops.object.mode_set(mode='OBJECT')
 
@@ -142,13 +181,18 @@ class RP_OT_make_bone_chain(bpy.types.Operator):
     size: bpy.props.FloatProperty(name="刚体尺寸（骨长倍数）", default=0.6, min=0.05, max=5.0)
     group: bpy.props.IntProperty(name="碰撞组", default=0, min=0, max=15)
     clear_physics: bpy.props.BoolProperty(name="先清空整具骨架的旧刚体", default=False)
+    mirror: bpy.props.BoolProperty(name="左右镜像", default=True,
+                                   description="有对应的 L/R 骨时，两侧一起建链")
+    joint_stiffness: bpy.props.FloatProperty(name="关节刚度", default=0.5, min=0.0, max=10.0)
+    joint_taper: bpy.props.FloatProperty(name="逐节软化", default=0.4, min=0.0, max=1.0)
     armature_name: bpy.props.StringProperty(name="骨架名", default="")
 
     def execute(self, context):
         rep = make_bone_chains(
             self.armature_name or None, self.segments, self.length_factor, self.direction,
             tuple(self.custom_vec), self.prefix, self.add_physics, self.mass,
-            self.angular_damping, self.size, self.group, self.clear_physics)
+            self.angular_damping, self.size, self.group, self.clear_physics,
+            self.joint_stiffness, self.joint_taper, self.mirror)
         store(rep)
         if not rep.get("ok"):
             self.report({'ERROR'}, rep.get("error", "建骨链失败"))
@@ -159,6 +203,15 @@ class RP_OT_make_bone_chain(bpy.types.Operator):
             msg += f"，刚体 {phys.get('rigid_bodies', 0)} / 关节 {phys.get('joints', 0)}"
         self.report({'INFO'}, msg)
         return {'FINISHED'}
+
+
+def register_props():
+    bpy.types.Scene.rp_chain_mirror = bpy.props.BoolProperty(name="左右镜像", default=True)
+
+
+def unregister_props():
+    if hasattr(bpy.types.Scene, "rp_chain_mirror"):
+        del bpy.types.Scene.rp_chain_mirror
 
 
 CLASSES = (RP_OT_make_bone_chain,)

@@ -85,10 +85,46 @@ def _group_mask(mesh, group_name):
     return keep
 
 
+def _smooth_weights(mesh, want, iterations=1, factor=0.5):
+    """对每组权重做 N 次拉普拉斯平滑（只在有边相连的顶点间平均）。"""
+    if iterations <= 0:
+        return want
+    n = len(mesh.data.vertices)
+    adj = [[] for _ in range(n)]
+    for e in mesh.data.edges:
+        a, b = e.vertices
+        adj[a].append(b)
+        adj[b].append(a)
+    cur = {g: dict(pairs) for g, pairs in want.items()}
+    for _ in range(int(iterations)):
+        for g in cur:
+            wd = cur[g]
+            new = {}
+            for v, w in wd.items():
+                nb = adj[v]
+                if not nb:
+                    new[v] = w
+                    continue
+                avg = sum(wd.get(x, 0.0) for x in nb) / len(nb)
+                new[v] = (1.0 - factor) * w + factor * avg
+            cur[g] = new
+    # 重新归一化（每个顶点跨组求和 = 1）
+    totals = {}
+    for g, wd in cur.items():
+        for v, w in wd.items():
+            totals[v] = totals.get(v, 0.0) + w
+    for g, wd in cur.items():
+        for v in list(wd):
+            t = totals.get(v, 0.0)
+            wd[v] = (wd[v] / t) if t > 1e-9 else 0.0
+    return {g: [(v, w) for v, w in wd.items() if w > 1e-5] for g, wd in cur.items()}
+
+
 def auto_weight_chain(mesh_name=None, armature_name=None, bones=None, prefix="",
                       radius=0.15, falloff=2.0, replace=True, max_influences=4,
                       parent_share=0.25, filter_mode="none", group_name="",
-                      normal_mode="off", normal_threshold=0.15):
+                      normal_mode="off", normal_threshold=0.15,
+                      smooth=1, smooth_factor=0.5):
     mesh = _pick_mesh(mesh_name)
     if mesh is None:
         return {"ok": False, "error": "没找到网格"}
@@ -193,28 +229,36 @@ def auto_weight_chain(mesh_name=None, armature_name=None, bones=None, prefix="",
             hint += "，或把法线过滤改回「不管」"
         return {"ok": False, "error": f"半径 {radius} m 内没有可用顶点（{hint}）"}
 
+    if smooth > 0:
+        want = _smooth_weights(mesh, want, smooth, smooth_factor)
+
     def _group(name):
         vg = mesh.vertex_groups.get(name)
         return vg or mesh.vertex_groups.new(name=name)
 
+    # 合并「链骨 + 根父骨」→ 每顶点归一化 → 一次写回
+    merged = {g: list(pairs) for g, pairs in want.items()}
+    for par, pairs in parent_verts.items():
+        merged.setdefault(par, []).extend(pairs)
+    totals = {}
+    for _g, pairs in merged.items():
+        for idx, w in pairs:
+            totals[idx] = totals.get(idx, 0.0) + w
+    merged = {g: [(i, w / totals[i]) for i, w in pairs if totals.get(i, 0.0) > 1e-9]
+              for g, pairs in merged.items()}
+
     if replace:
-        for name in list(want) + list(parent_verts):
+        for name in list(merged):
             vg = mesh.vertex_groups.get(name)
             if vg is not None:
                 mesh.vertex_groups.remove(vg)
 
-    for name, pairs in want.items():
+    for name, pairs in merged.items():
         if not pairs:
             continue
         vg = _group(name)
         for idx, w in pairs:
             vg.add([idx], w, 'REPLACE')
-    for name, pairs in parent_verts.items():
-        if not pairs:
-            continue
-        vg = _group(name)
-        for idx, w in pairs:
-            vg.add([idx], w, 'ADD')
 
     has_mod = any(m.type == 'ARMATURE' and m.object == arm for m in mesh.modifiers)
     if not has_mod:
@@ -226,7 +270,7 @@ def auto_weight_chain(mesh_name=None, armature_name=None, bones=None, prefix="",
             "verts_touched": touched, "verts_total": nverts, "verts_skipped": skipped,
             "radius": radius, "falloff": falloff, "replace": replace,
             "filter_mode": filter_mode, "group_name": group_name,
-            "normal_mode": normal_mode,
+            "normal_mode": normal_mode, "smooth": smooth,
             "parent_bones": sorted(parent_verts),
             "per_bone": dict(sorted(per_bone.items())[:12]),
             "armature_modifier_added": not has_mod}
@@ -261,12 +305,16 @@ class RP_OT_chain_weights(bpy.types.Operator):
                ("inward", "只刷朝内的面", "内衬")],
         default="off")
     normal_threshold: bpy.props.FloatProperty(name="法线阈值", default=0.15, min=0.0, max=1.0)
+    smooth: bpy.props.IntProperty(name="权重平滑", default=2, min=0, max=10,
+                                  description="刷完做几次拉普拉斯平滑，0=不平滑")
+    smooth_factor: bpy.props.FloatProperty(name="平滑强度", default=0.5, min=0.0, max=1.0)
 
     def execute(self, context):
         rep = auto_weight_chain(
             self.mesh_name or None, self.armature_name or None, None, self.prefix,
             self.radius, self.falloff, self.replace, self.max_influences, self.parent_share,
-            self.filter_mode, self.group_name, self.normal_mode, self.normal_threshold)
+            self.filter_mode, self.group_name, self.normal_mode, self.normal_threshold,
+            self.smooth, self.smooth_factor)
         store(rep)
         if not rep.get("ok"):
             self.report({'ERROR'}, rep.get("error", "刷权重失败"))
@@ -284,6 +332,7 @@ def register_props():
         items=[("none", "全部", ""), ("group", "顶点组内", ""), ("selected", "选中顶点", "")],
         default="none")
     S.rp_chainw_group = bpy.props.StringProperty(name="组名", default="")
+    S.rp_chainw_smooth = bpy.props.IntProperty(name="权重平滑", default=2, min=0, max=10)
     S.rp_chainw_normal = bpy.props.EnumProperty(
         name="法线",
         items=[("off", "不看法线", ""), ("outward", "只刷外侧", ""), ("inward", "只刷内侧", "")],
@@ -291,7 +340,7 @@ def register_props():
 
 
 def unregister_props():
-    for n in ("filter", "group", "normal"):
+    for n in ("filter", "group", "normal", "smooth"):
         if hasattr(bpy.types.Scene, "rp_chainw_" + n):
             delattr(bpy.types.Scene, "rp_chainw_" + n)
 

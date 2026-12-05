@@ -56,7 +56,7 @@ def register():
     _purge_legacy()
     for cls in CLASSES:
         bpy.utils.register_class(cls)
-    for mod in ("viewtools", "build_rig", "vrm", "core", "weight_step", "physics", "preset_ops", "chain_weights"):
+    for mod in ("viewtools", "build_rig", "vrm", "core", "weight_step", "physics", "preset_ops", "chain_weights", "chain"):
         try:
             mod_obj = __import__(f"{__name__}.{mod}", fromlist=["register_props"])
             mod_obj.register_props()
