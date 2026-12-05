@@ -1,13 +1,21 @@
 # -*- coding: utf-8 -*-
-"""ops/shape_mod.py —— 参数化膨胀 / 紧缩（修改器版，不动 target 链）。
+"""ops/shape_mod.py —— 膨胀 / 紧缩修改器（1.12.0）。
 
-* 部位：腿 / 臂 / 躯干 / 腿+臂
-* 焦点：整体 / 上段 / 下段（决定作用高度与膨胀中心）
-* 强度：-1.0 ~ 1.0（负值 = 紧缩）
+三种模式：
+1. **焦点模式**：部位 + 上/下段，按写死的高度窗口建权重（快，适合"就是想粗一圈"）
+2. **中心模式**：由可拖拽空物体 `RP_Bulge_center[_L/_R]` 决定作用位置（带宽可调）
+3. **吸附**：把中心手柄吸到最近的骨（骨段中点）
 
-做法：按「高度 + 横向位置」建渐变顶点组 → Simple Deform·STRETCH（锁 Z 轴横向缩放）
-→ 可选 Cast 球化 + 轻量 Smooth。只改几何，shape key 一根不动，随时可移除。
+关键实现细节（都是踩过的坑）：
+* Blender 5.x 的 Simple Deform 没有 BULGE，且用 STRETCH 会连带缩放 Z → 用 Displace + NORMAL
+* 给修改器设 `origin` 空物体会把网格在 Z 上顶起来 → 不设 origin
+* Smooth 用在窄带上会把组边界撕开 → 默认 0
+* 删被修改器引用的顶点组会硬崩 → 先断开引用再删
+* 先建组后清理会把新组删掉（没组 = 对全身生效）→ 先清理再建组
+* Modifier RNA 不支持 IDProperties → 参数存在场景注册表 rp_bulge_reg
 """
+
+import math
 
 import bpy
 from mathutils import Vector
@@ -16,24 +24,57 @@ from .base import store
 
 PREFIX = "RP_Bulge"
 CENTER_NAME = "RP_Bulge_center"
+REG_KEY = "rp_bulge_reg"
+
 REGION_ITEMS = [("legs", "腿", ""), ("arms", "臂", ""),
                 ("torso", "躯干", ""), ("both", "腿+臂", "")]
 FOCUS_ITEMS = [("full", "整体", ""), ("upper", "上段", ""), ("lower", "下段", "")]
+SIDE_ITEMS = [("both", "两侧", ""), ("L", "+X 侧", ""), ("R", "-X 侧", "")]
+SIDE_SUFFIX = {"both": "", "L": "_L", "R": "_R"}
 
-# (region, focus) → 高度窗口 (lo, hi)、横向窗口 (ax_lo, ax_hi)、渐变边宽、膨胀中心高度
+# (region, focus) → 高度窗口 lo/hi、渐变 fade、横向下限 ax、横向上限 axmax
 SPEC = {
-    ("legs", "full"):  dict(lo=0.10, hi=0.50, ax=0.00, fade=0.08, origin=0.30),
-    ("legs", "upper"): dict(lo=0.22, hi=0.50, ax=0.00, fade=0.07, origin=0.36),
-    ("legs", "lower"): dict(lo=0.10, hi=0.32, ax=0.00, fade=0.06, origin=0.19),
-    ("arms", "full"):  dict(lo=0.44, hi=0.96, ax=0.56, fade=0.06, origin=0.70),
-    ("arms", "upper"): dict(lo=0.64, hi=0.96, ax=0.56, fade=0.05, origin=0.78),
-    ("arms", "lower"): dict(lo=0.42, hi=0.66, ax=0.56, fade=0.05, origin=0.54),
-    ("torso", "full"): dict(lo=0.52, hi=0.88, ax=0.00, axmax=0.30, fade=0.10, origin=0.70),
-    ("torso", "upper"): dict(lo=0.68, hi=0.88, ax=0.00, axmax=0.30, fade=0.09, origin=0.78),
-    ("torso", "lower"): dict(lo=0.52, hi=0.68, ax=0.00, axmax=0.30, fade=0.09, origin=0.58),
+    ("legs", "full"):  dict(lo=0.10, hi=0.50, ax=0.00, fade=0.08),
+    ("legs", "upper"): dict(lo=0.22, hi=0.50, ax=0.00, fade=0.07),
+    ("legs", "lower"): dict(lo=0.10, hi=0.32, ax=0.00, fade=0.06),
+    ("arms", "full"):  dict(lo=0.44, hi=0.96, ax=0.56, fade=0.06),
+    ("arms", "upper"): dict(lo=0.64, hi=0.96, ax=0.56, fade=0.05),
+    ("arms", "lower"): dict(lo=0.42, hi=0.66, ax=0.56, fade=0.05),
+    ("torso", "full"): dict(lo=0.52, hi=0.88, ax=0.00, axmax=0.30, fade=0.10),
+    ("torso", "upper"): dict(lo=0.68, hi=0.88, ax=0.00, axmax=0.30, fade=0.09),
+    ("torso", "lower"): dict(lo=0.52, hi=0.68, ax=0.00, axmax=0.30, fade=0.09),
 }
 
 
+# ---------------------------------------------------------------- 注册表
+def _registry(scene=None):
+    scene = scene or bpy.context.scene
+    reg = scene.get(REG_KEY)
+    return dict(reg) if reg else {}
+
+
+def set_meta(name, **kw):
+    scene = bpy.context.scene
+    reg = _registry(scene)
+    item = dict(reg.get(name) or {})
+    item.update(kw)
+    reg[name] = item
+    scene[REG_KEY] = reg
+
+
+def get_meta(name, key, default=None):
+    return _registry().get(name, {}).get(key, default)
+
+
+def drop_meta(name):
+    scene = bpy.context.scene
+    reg = _registry(scene)
+    if name in reg:
+        reg.pop(name)
+        scene[REG_KEY] = reg
+
+
+# ---------------------------------------------------------------- 基础工具
 def _pick_mesh(mesh_name=None):
     if mesh_name:
         o = bpy.data.objects.get(mesh_name)
@@ -53,8 +94,22 @@ def _bounds(mesh):
             min(p.z for p in pts), max(p.z for p in pts))
 
 
+def handle_name(side="both"):
+    return CENTER_NAME + SIDE_SUFFIX.get(side, "")
+
+
+def _side_factor(p, span, side):
+    """按 X 侧软遮罩；中缝附近线性淡出，避免撕开。"""
+    if side == "both":
+        return 1.0
+    edge = 0.04 * span
+    if side == "L":
+        return 1.0 if p.x >= edge else max(0.0, p.x / edge)
+    return 1.0 if -p.x >= edge else max(0.0, -p.x / edge)
+
+
+# ---------------------------------------------------------------- 权重
 def _weight(region, focus, h, ax):
-    """按部位/焦点算这一点的权重（0~1，带渐变边）。"""
     if region == "both":
         return max(_weight("legs", focus, h, ax), _weight("arms", focus, h, ax))
     spec = SPEC.get((region, focus)) or SPEC[(region, "full")]
@@ -63,101 +118,26 @@ def _weight(region, focus, h, ax):
         return 0.0
     if spec["ax"] > 0 and ax < spec["ax"] - 0.16:
         return 0.0
-    # 高度方向：窗口内 1，边缘线性淡出
     if lo <= h <= hi:
         w = 1.0
     elif h < lo:
         w = max(0.0, (h - (lo - fade)) / fade)
     else:
         w = max(0.0, ((hi + fade) - h) / fade)
-    # 横向方向（手臂）：靠身体太近的淡出，避免黏到躯干
-    if spec["ax"] > 0:
-        if ax < spec["ax"]:
-            w *= max(0.0, (ax - (spec["ax"] - 0.16)) / 0.16)
-    # 横向上限（躯干）：太靠外的是手臂，淡出，别把手臂一起缩
+    if spec["ax"] > 0 and ax < spec["ax"]:
+        w *= max(0.0, (ax - (spec["ax"] - 0.16)) / 0.16)
     axmax = spec.get("axmax", 0.0)
     if axmax > 0 and ax > axmax - 0.08:
         w *= max(0.0, min(1.0, (axmax - ax) / 0.08))
     return min(1.0, w)
 
 
-def _build_group(mesh, region, focus):
-    name = f"{PREFIX}_{region}_{focus}"
-    vg = mesh.vertex_groups.get(name)
-    if vg is None:
-        vg = mesh.vertex_groups.new(name=name)
-    else:
-        vg.remove([v.index for v in mesh.data.vertices])
-    x0, x1, y0, y1, z0, z1 = _bounds(mesh)
-    H = (z1 - z0) or 1.0
-    span = max(abs(x0), abs(x1)) or 1.0
-    n = 0
-    for v in mesh.data.vertices:
-        p = mesh.matrix_world @ v.co
-        h = (p.z - z0) / H
-        ax = abs(p.x) / span
-        w = _weight(region, focus, h, ax)
-        if w > 1e-3:
-            vg.add([v.index], w, 'REPLACE')
-            n += 1
-    return vg, n, (x0, x1, y0, y1, z0, z1)
-
-
-def _origin(mesh, region, focus, bounds):
-    x0, x1, y0, y1, z0, z1 = bounds
-    H = z1 - z0
-    name = f"{PREFIX}_origin"
-    empty = bpy.data.objects.get(name)
-    if empty is None:
-        empty = bpy.data.objects.new(name, None)
-        bpy.context.scene.collection.objects.link(empty)
-    empty.empty_display_type = 'SPHERE'
-    empty.empty_display_size = 0.05
-    spec = SPEC.get((region if region != "both" else "legs", focus)) or SPEC[(region, "full")]
-    z = z0 + spec["origin"] * H
-    # 世界坐标，不能再乘 matrix_world
-    empty.location = Vector(((x0 + x1) / 2.0, (y0 + y1) / 2.0, z))
-    return empty
-
-
-def center_object(mesh, create=True, at=None):
-    """膨胀中心手柄（空物体）。at=None 时放在网格 0.30H 处。"""
-    ob = bpy.data.objects.get(CENTER_NAME)
-    if ob is None and create:
-        ob = bpy.data.objects.new(CENTER_NAME, None)
-        ob.empty_display_type = 'SPHERE'
-        ob.empty_display_size = 0.06
-        bpy.context.scene.collection.objects.link(ob)
-    if ob is None:
-        return None
-    if at is not None:
-        ob.location = at
-        return ob
-    if ob.get("rp_init") != mesh.name:
-        x0, x1, y0, y1, z0, z1 = _bounds(mesh)
-        H = (z1 - z0) or 1.0
-        ob.location = Vector(((x0 + x1) / 2.0, (y0 + y1) / 2.0, z0 + 0.30 * H))
-        ob["rp_init"] = mesh.name
-    return ob
-
-
-def _center_h(mesh):
-    ob = bpy.data.objects.get(CENTER_NAME)
-    if ob is None:
-        return None
-    x0, x1, y0, y1, z0, z1 = _bounds(mesh)
-    H = (z1 - z0) or 1.0
-    return (ob.location.z - z0) / H
-
-
 def _band_weight(region, h, ax, center_h, band):
-    """以 center_h 为中心、±band 的余弦衰减。"""
     d = abs(h - center_h) / max(1e-4, band)
     if d >= 1.0:
         return 0.0
-    import math
-    w = 0.5 * (1.0 + math.cos(d * math.pi))          # 1 → 0，平滑
-    spec = SPEC.get((region, "full")) or {}
+    w = 0.5 * (1.0 + math.cos(d * math.pi))
+    spec = SPEC.get((region if region != "both" else "legs", "full")) or {}
     axmax = spec.get("axmax", 0.0)
     if axmax > 0 and ax > axmax - 0.08:
         w *= max(0.0, min(1.0, (axmax - ax) / 0.08))
@@ -166,14 +146,13 @@ def _band_weight(region, h, ax, center_h, band):
     return w
 
 
-def _build_band_group(mesh, region, center_h, band):
-    name = f"{PREFIX}_{region}_band"
+def _fill_group(mesh, name, weight_fn):
     vg = mesh.vertex_groups.get(name)
     if vg is None:
         vg = mesh.vertex_groups.new(name=name)
     else:
         vg.remove([v.index for v in mesh.data.vertices])
-    x0, x1, y0, y1, z0, z1 = _bounds(mesh)
+    x0, x1, _y0, _y1, z0, z1 = _bounds(mesh)
     H = (z1 - z0) or 1.0
     span = max(abs(x0), abs(x1)) or 1.0
     n = 0
@@ -181,103 +160,147 @@ def _build_band_group(mesh, region, center_h, band):
         p = mesh.matrix_world @ v.co
         h = (p.z - z0) / H
         ax = abs(p.x) / span
-        w = _band_weight(region, h, ax, center_h, band)
+        w = weight_fn(p, h, ax)
         if w > 1e-3:
-            vg.add([v.index], w, 'REPLACE')
+            vg.add([v.index], min(1.0, w), 'REPLACE')
             n += 1
     return vg, n
 
 
-def refresh_from_center(mesh_name=None, region="legs", band=None):
-    """按中心手柄当前位置重建权重（并保持强度不变）。"""
+def _build_focus_group(mesh, region, focus, side="both"):
+    x0, x1, _y0, _y1, _z0, _z1 = _bounds(mesh)
+    span = max(abs(x0), abs(x1)) or 1.0
+    name = f"{PREFIX}_{region}_{focus}{SIDE_SUFFIX.get(side, '')}"
+    return _fill_group(mesh, name,
+                       lambda p, h, ax: _weight(region, focus, h, ax) * _side_factor(p, span, side)
+                       if region != "both" else
+                       max(_weight("legs", focus, h, ax), _weight("arms", focus, h, ax))
+                       * _side_factor(p, span, side))
+
+
+def _build_band_group(mesh, region, center_h, band, side="both"):
+    x0, x1, _y0, _y1, _z0, _z1 = _bounds(mesh)
+    span = max(abs(x0), abs(x1)) or 1.0
+    name = f"{PREFIX}_{region}_band{SIDE_SUFFIX.get(side, '')}"
+    return _fill_group(mesh, name,
+                       lambda p, h, ax: _band_weight(region, h, ax, center_h, band)
+                       * _side_factor(p, span, side))
+
+
+# ---------------------------------------------------------------- 手柄
+def center_object(mesh, create=True, at=None, side="both"):
+    name = handle_name(side)
+    ob = bpy.data.objects.get(name)
+    if ob is None and create:
+        ob = bpy.data.objects.new(name, None)
+        ob.empty_display_type = 'SPHERE'
+        ob.empty_display_size = 0.06
+        bpy.context.scene.collection.objects.link(ob)
+    if ob is None:
+        return None
+    if at is not None:
+        ob.location = at
+        return ob
+    tag = f"{mesh.name}:{side}"
+    if ob.get("rp_init") != tag:
+        x0, x1, y0, y1, z0, z1 = _bounds(mesh)
+        H = (z1 - z0) or 1.0
+        W = max(abs(x0), abs(x1)) or 0.4
+        cx = 0.0 if side == "both" else (0.45 * W if side == "L" else -0.45 * W)
+        ob.location = Vector((cx, (y0 + y1) / 2.0, z0 + 0.30 * H))
+        ob["rp_init"] = tag
+    return ob
+
+
+def _center_h(mesh, side="both"):
+    ob = bpy.data.objects.get(handle_name(side))
+    if ob is None:
+        return None
+    _x0, _x1, _y0, _y1, z0, z1 = _bounds(mesh)
+    H = (z1 - z0) or 1.0
+    return (ob.location.z - z0) / H
+
+
+def _nearest_bone(arm, point):
+    best, best_d = None, 1e18
+    for b in arm.data.bones:
+        if not b.use_deform:
+            continue
+        h = arm.matrix_world @ b.head_local
+        t = arm.matrix_world @ b.tail_local
+        ab = t - h
+        la2 = ab.length_squared
+        if la2 < 1e-9:
+            mid, d = h, (point - h).length
+        else:
+            u = max(0.0, min(1.0, (point - h).dot(ab) / la2))
+            mid = h + ab * u
+            d = (point - mid).length
+        if d < best_d:
+            best_d, best = d, (b.name, mid)
+    return best, best_d
+
+
+def snap_to_bone(mesh_name=None, side="both"):
     mesh = _pick_mesh(mesh_name)
     if mesh is None:
         return {"ok": False, "error": "没找到网格"}
-    mod = next((m for m in mesh.modifiers
-                if m.name.startswith(f"{PREFIX}_bulge_{region}_band")), None)
-    strength = float(getattr(mod, "strength", 0.0)) if mod else None
-    if strength is None:
-        return {"ok": False, "error": "先「应用」一次（用中心模式），再来刷新"}
-    ch = _center_h(mesh)
-    if ch is None:
-        return {"ok": False, "error": "没有中心手柄（先点「⊕ 定中心」）"}
-    band = float(band if band else bpy.context.scene.rp_bulge_band)
-    vg, n = _build_band_group(mesh, region, ch, band)
-    mod.vertex_group = vg.name
-    mod.strength = strength
-    return {"ok": True, "mesh": mesh.name, "region": region, "center_h": round(ch, 3),
-            "band": band, "verts_weighted": n, "strength": round(strength, 4)}
+    arm = next((m.object for m in mesh.modifiers if m.type == 'ARMATURE' and m.object), None)
+    if arm is None:
+        return {"ok": False, "error": "这个网格没有绑骨架（先绑定）"}
+    ob = bpy.data.objects.get(handle_name(side)) or center_object(mesh, side=side)
+    found, dist = _nearest_bone(arm, ob.location)
+    if not found:
+        return {"ok": False, "error": "骨架里没有形变骨"}
+    bone, mid = found
+    ob.location = mid
+    return {"ok": True, "handle": ob.name, "bone": bone, "distance": round(dist, 4),
+            "location": tuple(round(v, 3) for v in mid)}
 
 
+# ---------------------------------------------------------------- 清理
 def _cleanup(mesh, region=None, focus=None):
-    """安全移除本插件加的修改器/顶点组/空物体（顺序错会崩 Blender）。"""
+    """安全移除（先断引用再删，顺序错会崩）。"""
     gone = []
 
     def match(name):
-        # 修改器叫 RP_Bulge_{bulge|cast|smooth}_{region}_{focus}，
-        # 顶点组叫 RP_Bulge_{region}_{focus} —— 下标不同，用包含匹配最稳
         if region and f"_{region}_" not in name and not name.endswith(f"_{region}"):
             return False
         if focus and not name.endswith(f"_{focus}"):
             return False
         return True
 
-    # 1) 删修改器
     for mod in list(mesh.modifiers):
         if not mod.name.startswith(PREFIX) or not match(mod.name):
             continue
         gone.append(mod.name)
+        drop_meta(mod.name)
         try:
             if getattr(mod, "vertex_group", ""):
-                mod.vertex_group = ""        # 先断开对顶点组的引用
-        except Exception:
-            pass
-        try:
+                mod.vertex_group = ""
             if getattr(mod, "origin", None) is not None:
-                mod.origin = None            # 断开对空物体的引用
+                mod.origin = None
         except Exception:
             pass
         mesh.modifiers.remove(mod)
 
-    # 2) 还有别的修改器引用本插件的组/空物体？一并断开
-    for mod in list(mesh.modifiers):
-        try:
-            if getattr(mod, "vertex_group", "").startswith(PREFIX):
-                mod.vertex_group = ""
-        except Exception:
-            pass
-        try:
-            ob = getattr(mod, "origin", None)
-            if ob is not None and ob.name.startswith(f"{PREFIX}_origin"):
-                mod.origin = None
-        except Exception:
-            pass
-
-    # 3) 删顶点组（此时已无引用）
     for vg in list(mesh.vertex_groups):
         if vg.name.startswith(PREFIX) and match(vg.name):
             mesh.vertex_groups.remove(vg)
 
-    # 4) 删没人引用的 origin 空物体
-    alive = set()
-    for ob in bpy.data.objects:
-        for mod in getattr(ob, "modifiers", []):
-            try:
-                ref = getattr(mod, "origin", None)
-                if ref is not None:
-                    alive.add(ref.name)
-            except Exception:
-                pass
     for ob in list(bpy.data.objects):
-        if ob.name.startswith(f"{PREFIX}_origin") and ob.name not in alive:
-            bpy.data.objects.remove(ob, do_unlink=True)
-
+        if ob.name.startswith(f"{PREFIX}_origin") or ob.name.startswith(CENTER_NAME):
+            if not any(m.name.startswith(PREFIX) for o in bpy.data.objects
+                       if o.type == 'MESH' for m in o.modifiers):
+                if ob.name.startswith(f"{PREFIX}_origin"):
+                    bpy.data.objects.remove(ob, do_unlink=True)
     return gone
 
 
+# ---------------------------------------------------------------- 主函数
 def add_bulge(mesh_name=None, region="legs", focus="full", amount=0.25,
               roundness=0.0, smooth_iter=0, smooth_factor=0.5,
-              use_center=False, band=0.15):
+              use_center=False, band=0.15, side="both"):
     mesh = _pick_mesh(mesh_name)
     if mesh is None:
         return {"ok": False, "error": "没找到网格"}
@@ -285,84 +308,132 @@ def add_bulge(mesh_name=None, region="legs", focus="full", amount=0.25,
     if abs(amount) < 1e-3:
         return {"ok": False, "error": "强度是 0，没有效果"}
 
+    if region == "both" and not use_center:
+        reps = []
+        for r in ("legs", "arms"):
+            rep = add_bulge(mesh.name, r, focus, amount, roundness,
+                            smooth_iter, smooth_factor, False, band, side)
+            if rep.get("ok"):
+                reps.append(rep)
+        if not reps:
+            return {"ok": False, "error": "腿/臂都没选中顶点"}
+        return {"ok": True, "mesh": mesh.name, "region": "both", "side": side,
+                "amount": amount, "parts": reps,
+                "verts_weighted": sum(r["verts_weighted"] for r in reps),
+                "modifiers": [m for r in reps for m in r["modifiers"]]}
+
     if use_center:
-        # 中心模式：权重由空物体位置决定，用「离中心的余弦衰减」建组
-        _cleanup(mesh, region, None)
-        center_object(mesh)
-        ch = _center_h(mesh)
-        vg, n = _build_band_group(mesh, region, ch, max(0.03, float(band)))
+        mname = f"{PREFIX}_bulge_{region}_band{SIDE_SUFFIX.get(side, '')}"
+        vname = f"{PREFIX}_{region}_band{SIDE_SUFFIX.get(side, '')}"
+        # 先清同名旧件，再建新组（顺序反了会把自己的组删掉）
+        old = mesh.modifiers.get(mname)
+        if old is not None:
+            try:
+                old.vertex_group = ""
+            except Exception:
+                pass
+            mesh.modifiers.remove(old)
+            drop_meta(mname)
+        vg_old = mesh.vertex_groups.get(vname)
+        if vg_old is not None:
+            mesh.vertex_groups.remove(vg_old)
+
+        center_object(mesh, side=side)
+        ch = _center_h(mesh, side)
+        if ch is None:
+            return {"ok": False, "error": "没有中心手柄（先点「定中心」）"}
+        vg, n = _build_band_group(mesh, region, ch, max(0.03, float(band)), side)
         if n == 0:
-            return {"ok": False, "error": "中心附近没有顶点（把中心拖到身体上）"}
-        b = mesh.modifiers.new(f"{PREFIX}_bulge_{region}_band", 'DISPLACE')
+            return {"ok": False, "error": "中心附近没有顶点（把手柄拖到身体上）"}
+        b = mesh.modifiers.new(mname, 'DISPLACE')
         b.direction = 'NORMAL'
         b.mid_level = 0.0
         b.texture = None
         b.strength = amount * 0.05
         b.vertex_group = vg.name
         b.space = 'LOCAL'
-        return {"ok": True, "mesh": mesh.name, "region": region, "mode": "中心模式",
-                "amount": amount, "center_h": round(ch, 3), "band": band,
-                "verts_weighted": n, "modifiers": [b.name],
-                "note": "拖 RP_Bulge_center 再点「按中心刷新」，或勾「跟随中心」自动跟"}
+        set_meta(b.name, region=region, side=side, band=float(band), amount=amount,
+                 center_h=round(ch, 4))
+        return {"ok": True, "mesh": mesh.name, "region": region, "side": side,
+                "mode": "中心模式", "amount": amount, "center_h": round(ch, 3),
+                "band": band, "verts_weighted": n, "modifiers": [b.name],
+                "note": "拖手柄再刷新，或勾「跟随」自动跟；左右手柄可并存"}
 
-    if region == "both":
-        # 腿和臂各挂一套，方便分别调
-        reps = []
-        for r in ("legs", "arms"):
-            rep = add_bulge(mesh.name, r, focus, amount, roundness, smooth_iter, smooth_factor)
-            if rep.get("ok"):
-                reps.append(rep)
-        if not reps:
-            return {"ok": False, "error": "腿/臂都没选中顶点"}
-        return {"ok": True, "mesh": mesh.name, "region": "both", "focus": focus,
-                "amount": amount, "parts": reps,
-                "verts_weighted": sum(r["verts_weighted"] for r in reps),
-                "modifiers": [m for r in reps for m in r["modifiers"]],
-                "note": "腿、臂各一套修改器"}
+    # 焦点模式
+    gname = f"{PREFIX}_{region}_{focus}{SIDE_SUFFIX.get(side, '')}"
+    old = mesh.modifiers.get(f"{PREFIX}_bulge_{region}_{focus}{SIDE_SUFFIX.get(side, '')}")
+    if old is not None:
+        try:
+            old.vertex_group = ""
+        except Exception:
+            pass
+        mesh.modifiers.remove(old)
+        drop_meta(old.name)
+    vg_old = mesh.vertex_groups.get(gname)
+    if vg_old is not None:
+        mesh.vertex_groups.remove(vg_old)
 
-    # 先清旧的（_cleanup 会删同名顶点组），再建新组
-    _cleanup(mesh, region, focus)
-
-    vg, n, bounds = _build_group(mesh, region, focus)
+    vg, n = _build_focus_group(mesh, region, focus, side)
     if n == 0:
-        hint = "换「整体」或别的部位试试"
-        return {"ok": False, "error": f"{region}/{focus} 范围里没有顶点（{hint}）"}
-    empty = _origin(mesh, region, focus, bounds)   # 仅作视觉标记，不参与形变
+        return {"ok": False, "error": f"{region}/{focus} 范围里没有顶点（换个部位或焦点试试）"}
 
-    # Displace + NORMAL：沿法线均匀外扩（负值内缩），不吃 Z 轴
-    b = mesh.modifiers.new(f"{PREFIX}_bulge_{region}_{focus}", 'DISPLACE')
+    b = mesh.modifiers.new(f"{PREFIX}_bulge_{region}_{focus}{SIDE_SUFFIX.get(side, '')}",
+                           'DISPLACE')
     b.direction = 'NORMAL'
     b.mid_level = 0.0
     b.texture = None
-    b.strength = amount * 0.05        # 0.05 m/单位：amount 0.35 ≈ 1.75 cm
+    b.strength = amount * 0.05
     b.vertex_group = vg.name
     b.space = 'LOCAL'
-    try:
-        b.use_global_coords = False
-    except Exception:
-        pass
-
     made = [b.name]
-    if roundness > 0 and amount > 0:
-        c = mesh.modifiers.new(f"{PREFIX}_cast_{region}_{focus}", 'CAST')
-        c.cast_type = 'SPHERE'
-        c.factor = max(0.0, min(1.0, float(roundness)))
-        c.vertex_group = vg.name
-        made.append(c.name)
     if smooth_iter > 0:
-        s = mesh.modifiers.new(f"{PREFIX}_smooth_{region}_{focus}", 'SMOOTH')
+        s = mesh.modifiers.new(f"{PREFIX}_smooth_{region}_{focus}{SIDE_SUFFIX.get(side, '')}",
+                               'SMOOTH')
         s.iterations = int(smooth_iter)
         s.factor = max(0.0, min(1.0, float(smooth_factor)))
         s.vertex_group = vg.name
         made.append(s.name)
-
-    return {"ok": True, "mesh": mesh.name, "region": region, "focus": focus,
-            "amount": amount, "mode": "膨胀" if amount > 0 else "紧缩",
-            "roundness": roundness, "smooth_iter": smooth_iter,
-            "verts_weighted": n, "modifiers": made, "origin": empty.name,
+    set_meta(b.name, region=region, side=side, band=None, amount=amount, focus=focus)
+    return {"ok": True, "mesh": mesh.name, "region": region, "focus": focus, "side": side,
+            "mode": "膨胀" if amount > 0 else "紧缩", "amount": amount,
+            "verts_weighted": n, "modifiers": made,
             "note": "修改器不写 shape key，随时可移除"}
 
 
+def refresh_from_center(mesh_name=None, region="legs", band=None, side=None):
+    mesh = _pick_mesh(mesh_name)
+    if mesh is None:
+        return {"ok": False, "error": "没找到网格"}
+    mods = [m for m in mesh.modifiers
+            if m.name.startswith(f"{PREFIX}_bulge_{region}_band")]
+    if side in ("L", "R"):
+        mods = [m for m in mods if m.name.endswith(f"_{side}")]
+    if not mods:
+        return {"ok": False, "error": "先「应用」一次（中心模式），再来刷新"}
+    band = float(band if band else bpy.context.scene.rp_bulge_band)
+    done = []
+    for mod in mods:
+        sd = str(get_meta(mod.name, "side", "both"))
+        ch = _center_h(mesh, sd)
+        if ch is None:
+            continue
+        # 先断开引用再重建组，避免改到同名组时出问题
+        mod.vertex_group = ""
+        vg_old = mesh.vertex_groups.get(f"{PREFIX}_{region}_band{SIDE_SUFFIX.get(sd, '')}")
+        if vg_old is not None:
+            mesh.vertex_groups.remove(vg_old)
+        vg, n = _build_band_group(mesh, region, ch, band, sd)
+        mod.vertex_group = vg.name
+        set_meta(mod.name, band=band, center_h=round(ch, 4))
+        done.append({"side": sd, "center_h": round(ch, 3), "verts_weighted": n})
+    if not done:
+        return {"ok": False, "error": "没有中心手柄（先点「定中心」）"}
+    return {"ok": True, "mesh": mesh.name, "region": region, "band": band,
+            "parts": done, "center_h": done[0]["center_h"],
+            "verts_weighted": sum(d["verts_weighted"] for d in done)}
+
+
+# ---------------------------------------------------------------- 算子
 class RP_OT_limb_bulge(bpy.types.Operator):
     bl_idname = "rp.limb_bulge"
     bl_label = "膨胀/紧缩修改器"
@@ -372,6 +443,7 @@ class RP_OT_limb_bulge(bpy.types.Operator):
     mesh_name: bpy.props.StringProperty(name="网格", default="")
     region: bpy.props.EnumProperty(name="部位", items=REGION_ITEMS, default="legs")
     focus: bpy.props.EnumProperty(name="焦点", items=FOCUS_ITEMS, default="full")
+    side: bpy.props.EnumProperty(name="侧", items=SIDE_ITEMS, default="both")
     amount: bpy.props.FloatProperty(name="强度", default=0.25, min=-1.0, max=1.0,
                                     description="正值膨胀，负值紧缩")
     roundness: bpy.props.FloatProperty(name="球化", default=0.0, min=0.0, max=1.0)
@@ -379,7 +451,7 @@ class RP_OT_limb_bulge(bpy.types.Operator):
                                        description="窄带范围建议 0；>0 可能在接缝处撕开")
     smooth_factor: bpy.props.FloatProperty(name="平滑强度", default=0.5, min=0.0, max=1.0)
     use_center: bpy.props.BoolProperty(name="按中心", default=False,
-                                       description="用可拖拽的空物体当中心")
+                                       description="用可拖拽空物体当中心")
     band: bpy.props.FloatProperty(name="带宽", default=0.15, min=0.03, max=0.6)
     mode: bpy.props.EnumProperty(name="动作",
                                  items=[("add", "应用", ""), ("remove", "移除", "")],
@@ -391,14 +463,14 @@ class RP_OT_limb_bulge(bpy.types.Operator):
             self.report({'ERROR'}, "没找到网格")
             return {'CANCELLED'}
         if self.mode == "remove":
-            gone = _cleanup(mesh, self.region if self.region != "both" else None)
+            gone = _cleanup(mesh, None if self.side else self.region)
             rep = {"ok": True, "mesh": mesh.name, "removed": gone, "n": len(gone)}
             store(rep)
             self.report({'INFO'}, f"已移除 {len(gone)} 个修改器")
             return {'FINISHED'}
         rep = add_bulge(mesh.name, self.region, self.focus, self.amount,
                         self.roundness, self.smooth_iter, self.smooth_factor,
-                        self.use_center, self.band)
+                        self.use_center, self.band, self.side)
         store(rep)
         if not rep.get("ok"):
             self.report({'ERROR'}, rep.get("error", "失败"))
@@ -415,16 +487,35 @@ class RP_OT_bulge_center(bpy.types.Operator):
     bl_description = "创建/重置膨胀中心手柄（在视口里拖动它来定位置）"
     bl_options = {'REGISTER', 'UNDO'}
 
+    side: bpy.props.EnumProperty(name="侧", items=SIDE_ITEMS, default="both")
+
     def execute(self, context):
         mesh = _pick_mesh(None)
         if mesh is None:
             self.report({'ERROR'}, "没找到网格")
             return {'CANCELLED'}
-        ob = center_object(mesh, create=True, at=None)
+        ob = center_object(mesh, create=True, side=self.side)
         rep = {"ok": True, "mesh": mesh.name, "center": ob.name,
                "location": tuple(round(v, 3) for v in ob.location)}
         store(rep)
-        self.report({'INFO'}, f"中心手柄 {ob.name} 已就位，可拖动")
+        self.report({'INFO'}, f"中心手柄 {ob.name} 已就位")
+        return {'FINISHED'}
+
+
+class RP_OT_bulge_snap(bpy.types.Operator):
+    bl_idname = "rp.bulge_snap"
+    bl_label = "吸附到骨"
+    bl_description = "把中心手柄吸附到最近的骨（骨段中点）"
+
+    side: bpy.props.EnumProperty(name="侧", items=SIDE_ITEMS, default="both")
+
+    def execute(self, context):
+        rep = snap_to_bone(None, self.side)
+        store(rep)
+        if not rep.get("ok"):
+            self.report({'ERROR'}, rep.get("error", "吸附失败"))
+            return {'CANCELLED'}
+        self.report({'INFO'}, f"吸附到 {rep['bone']}（距离 {rep['distance']} m）")
         return {'FINISHED'}
 
 
@@ -435,10 +526,12 @@ class RP_OT_bulge_refresh(bpy.types.Operator):
     bl_options = {'REGISTER', 'UNDO'}
 
     region: bpy.props.EnumProperty(name="部位", items=REGION_ITEMS, default="legs")
+    side: bpy.props.EnumProperty(name="侧", items=SIDE_ITEMS, default="both")
 
     def execute(self, context):
         rep = refresh_from_center(None, self.region,
-                                  getattr(context.scene, "rp_bulge_band", 0.15))
+                                  getattr(context.scene, "rp_bulge_band", 0.15),
+                                  None if self.side == "both" else self.side)
         store(rep)
         if not rep.get("ok"):
             self.report({'ERROR'}, rep.get("error", "刷新失败"))
@@ -447,32 +540,34 @@ class RP_OT_bulge_refresh(bpy.types.Operator):
         return {'FINISHED'}
 
 
+# ---------------------------------------------------------------- 自动跟随
 _FOLLOW_BUSY = [False]
 _FOLLOW_LAST = [0.0]
 
 
 def _follow_handler(scene, depsgraph=None):
-    """中心手柄被拖动 → 自动重建权重（节流 0.15 m）。"""
     if _FOLLOW_BUSY[0] or not getattr(scene, "rp_bulge_follow", False):
         return
-    ob = bpy.data.objects.get(CENTER_NAME)
-    if ob is None:
+    handles = [o for o in bpy.data.objects if o.name.startswith(CENTER_NAME)]
+    if not handles:
         return
-    if abs(ob.location.z - _FOLLOW_LAST[0]) < 0.008:
+    z = max(o.location.z for o in handles)
+    if abs(z - _FOLLOW_LAST[0]) < 0.008:
         return
     meshes = [o for o in scene.objects
               if o.type == 'MESH' and any(m.name.startswith(f"{PREFIX}_bulge_") and
-                                          m.name.endswith("_band") for m in o.modifiers)]
+                                          "_band" in m.name for m in o.modifiers)]
     if not meshes:
         return
     _FOLLOW_BUSY[0] = True
     try:
-        _FOLLOW_LAST[0] = ob.location.z
+        _FOLLOW_LAST[0] = z
         for mesh in meshes:
             mod = next((m for m in mesh.modifiers
-                        if m.name.startswith(f"{PREFIX}_bulge_") and m.name.endswith("_band")), None)
-            region = mod.name.split("_")[-2] if mod else "legs"
-            refresh_from_center(mesh.name, region, getattr(scene, "rp_bulge_band", 0.15))
+                        if m.name.startswith(f"{PREFIX}_bulge_") and "_band" in m.name), None)
+            region = str(get_meta(mod.name, "region", "legs")) if mod else "legs"
+            refresh_from_center(mesh.name, region,
+                                getattr(scene, "rp_bulge_band", 0.15))
     except Exception:
         pass
     finally:
@@ -489,10 +584,12 @@ def unregister_handler():
         bpy.app.handlers.depsgraph_update_post.remove(_follow_handler)
 
 
+# ---------------------------------------------------------------- 属性
 def register_props():
     S = bpy.types.Scene
     S.rp_bulge_region = bpy.props.EnumProperty(name="部位", items=REGION_ITEMS, default="legs")
     S.rp_bulge_focus = bpy.props.EnumProperty(name="焦点", items=FOCUS_ITEMS, default="full")
+    S.rp_bulge_side = bpy.props.EnumProperty(name="侧", items=SIDE_ITEMS, default="both")
     S.rp_bulge_amount = bpy.props.FloatProperty(name="强度", default=0.25, min=-1.0, max=1.0)
     S.rp_bulge_round = bpy.props.FloatProperty(name="球化", default=0.0, min=0.0, max=1.0)
     S.rp_bulge_smooth = bpy.props.IntProperty(name="平滑", default=0, min=0, max=10)
@@ -504,10 +601,10 @@ def register_props():
 
 def unregister_props():
     unregister_handler()
-    for n in ("region", "focus", "amount", "round", "smooth",
+    for n in ("region", "focus", "side", "amount", "round", "smooth",
               "use_center", "band", "follow"):
         if hasattr(bpy.types.Scene, "rp_bulge_" + n):
             delattr(bpy.types.Scene, "rp_bulge_" + n)
 
 
-CLASSES = (RP_OT_limb_bulge, RP_OT_bulge_center, RP_OT_bulge_refresh)
+CLASSES = (RP_OT_limb_bulge, RP_OT_bulge_center, RP_OT_bulge_snap, RP_OT_bulge_refresh)

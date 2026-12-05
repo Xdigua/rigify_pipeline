@@ -71,9 +71,10 @@ TOOLS = {
                                            "filter_mode", "group_name",
                                            "normal_mode", "normal_threshold", "smooth", "smooth_factor", "mirror"), "write"),
     "limb_bulge": ("rp.limb_bulge", ("mesh_name", "region", "focus", "amount", "roundness",
-                                     "smooth_iter", "smooth_factor", "use_center", "band", "mode"), "write"),
-    "bulge_center": ("rp.bulge_center", (), "write"),
-    "bulge_refresh": ("rp.bulge_refresh", ("region",), "write"),
+                                     "smooth_iter", "smooth_factor", "use_center", "band", "side", "mode"), "write"),
+    "bulge_center": ("rp.bulge_center", ("side",), "write"),
+    "bulge_snap": ("rp.bulge_snap", ("side",), "write"),
+    "bulge_refresh": ("rp.bulge_refresh", ("region", "side"), "write"),
     "physics_preview": ("rp.physics_preview", ("mode", "frames"), "write"),
     "physics_display": ("rp.physics_display", ("mode", "wire", "in_front"), "write"),
     "physics_audit": ("rp.physics_audit", ("armature_name",), "read"),
@@ -97,8 +98,33 @@ def call(tool, args=None):
 
     module_name, func = op_id.split(".", 1)
     op_module = getattr(bpy.ops, module_name)
+    # 枚举参数：外部传的是"名字"，但 bpy 只认 identifier（如 __p2）
+    op = getattr(op_module, func)
     try:
-        ret = getattr(op_module, func)(**args)
+        rna = op.get_rna_type()
+        for k, v in list(args.items()):
+            if isinstance(v, str) and k in rna.properties:
+                prop = rna.properties[k]
+                if prop.type == 'ENUM':
+                    ids = [i.identifier for i in prop.enum_items]
+                    if v not in ids:
+                        for i in prop.enum_items:
+                            if i.name == v:
+                                args[k] = i.identifier
+                                break
+    except Exception:
+        pass
+    # 预设是动态枚举（identifier 是 __pN），提前按名字换成 identifier
+    if tool in ("preset_load", "preset_delete") and isinstance(args.get("name"), str):
+        try:
+            from .preset_ops import list_presets
+            names = list_presets()
+            if args["name"] in names:
+                args["name"] = f"__p{names.index(args['name'])}"
+        except Exception:
+            pass
+    try:
+        ret = op(**args)
     except Exception as exc:
         import traceback as _tb
         frames = _tb.extract_tb(exc.__traceback__)

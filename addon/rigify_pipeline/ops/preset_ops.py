@@ -43,16 +43,82 @@ def snapshot(scene):
     return data
 
 
+def bulge_state(scene=None):
+    """收集手柄位置 + 膨胀修改器参数（存预设用）。"""
+    handles = {}
+    for ob in bpy.data.objects:
+        if ob.type == 'EMPTY' and ob.name.startswith("RP_Bulge_center"):
+            handles[ob.name] = [round(v, 4) for v in ob.location]
+    mods = []
+    for ob in (scene or bpy.context.scene).objects:
+        if ob.type != 'MESH':
+            continue
+        for m in ob.modifiers:
+            if m.type == 'DISPLACE' and "_band" in m.name and m.name.startswith("RP_Bulge_"):
+                from . import shape_mod as _SM
+                meta = _SM._registry()
+                info = meta.get(m.name) or {}
+                mods.append({"mesh": ob.name, "name": m.name,
+                             "region": str(info.get("region", "legs")),
+                             "side": str(info.get("side", "both")),
+                             "amount": round(float(info.get("amount", 0.0)), 4),
+                             "band": round(float(info.get("band", 0.15)), 4),
+                             "strength": round(float(m.strength), 4)})
+    return {"handles": handles, "modifiers": mods}
+
+
+def restore_bulge(state, scene=None):
+    """按预设里的手柄位置重建手柄，并按存下的强度重建修改器。"""
+    if not state:
+        return {"handles": 0, "modifiers": 0}
+    from . import shape_mod as SM
+    for name, loc in (state.get("handles") or {}).items():
+        side = "both"
+        if name.endswith("_L"):
+            side = "L"
+        elif name.endswith("_R"):
+            side = "R"
+        mesh = None
+        for ob in (scene or bpy.context.scene).objects:
+            if ob.type == 'MESH':
+                mesh = ob
+                break
+        if mesh is None:
+            continue
+        ob = SM.center_object(mesh, create=True, side=side)
+        if ob is not None:
+            ob.location = loc
+    n_mod = 0
+    for item in (state.get("modifiers") or []):
+        mesh = bpy.data.objects.get(item.get("mesh", ""))
+        if mesh is None or mesh.type != 'MESH':
+            continue
+        rep = SM.add_bulge(mesh.name, item.get("region", "legs"), "full",
+                           item.get("amount", 0.0), 0.0, 0,
+                           use_center=True, band=item.get("band", 0.15),
+                           side=item.get("side", "both"))
+        if rep.get("ok"):
+            n_mod += 1
+    return {"handles": len(state.get("handles") or {}), "modifiers": n_mod}
+
+
 def save_preset(name, scene=None):
     scene = scene or bpy.context.scene
     name = (name or "").strip()
     if not name:
         return {"ok": False, "error": "预设名不能为空"}
     data = snapshot(scene)
+    try:
+        data["_bulge"] = bulge_state(scene)
+    except Exception:
+        data["_bulge"] = {"handles": {}, "modifiers": []}
     path = preset_dir() / f"{name}.json"
     path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
     thumb = render_thumb(name)
-    return {"ok": True, "name": name, "path": str(path), "keys": len(data) - 2,
+    bulge = data.get("_bulge") or {}
+    return {"ok": True, "name": name, "path": str(path), "keys": len(data) - 3,
+            "handles": len(bulge.get("handles") or {}),
+            "bulge": len(bulge.get("modifiers") or []),
             "thumb": str(thumb) if thumb else None}
 
 
@@ -78,8 +144,13 @@ def load_preset(name, scene=None):
             applied += 1
         except Exception:
             skipped.append(key)
+    bulge_info = {"handles": 0, "modifiers": 0}
+    try:
+        bulge_info = restore_bulge(data.get("_bulge"), scene)
+    except Exception:
+        pass
     return {"ok": True, "name": name, "applied": applied, "skipped": skipped[:8],
-            "keys": len(data) - 2}
+            "keys": len(data) - 3, **bulge_info}
 
 
 def delete_preset(name):

@@ -20,8 +20,9 @@ result = json.loads(bpy.context.scene["rp_last_json"])["result"]
 | `audit_actions` | `rp.audit_actions` | 动作清单体检 | — | 读 |
 | `audit_weights` | `rp.audit_weights` | 权重体检 | — | 读 |
 | `build_rig` | `rp.build_rig` | 一键建控制骨架 | tier, fingers, jiggle, physics, custom, gap, clear | 写 |
-| `bulge_center` | `rp.bulge_center` | 定中心 | — | 写 |
-| `bulge_refresh` | `rp.bulge_refresh` | 按中心刷新 | region | 写 |
+| `bulge_center` | `rp.bulge_center` | 定中心 | side | 写 |
+| `bulge_refresh` | `rp.bulge_refresh` | 按中心刷新 | region, side | 写 |
+| `bulge_snap` | `rp.bulge_snap` | 吸附到骨 | side | 写 |
 | `chain_weights` | `rp.chain_weights` | 刷骨链权重 | mesh_name, armature_name, prefix, radius, falloff, replace, max_influences, parent_share, filter_mode, group_name, normal_mode, normal_threshold, smooth, smooth_factor, mirror | 写 |
 | `check_deform` | `rp.check_deform` | 形变体检（一个入口） | mode, step, top | 读 |
 | `clean_white_model` | `rp.clean_white_model` | 一键白模清理 | bake_shape_keys, keep_eye_parts | 写 |
@@ -32,7 +33,7 @@ result = json.loads(bpy.context.scene["rp_last_json"])["result"]
 | `focus_bones` | `rp.focus_bones` | 只显示控制骨 / 变形骨 | show, armature_name | 写 |
 | `init_project` | `rp.init_project` | 初始化动作工程（四段目录 + LFS） | root, dry_run | 写 |
 | `inspect_scene` | `rp.inspect_scene` | 场景体检 | — | 读 |
-| `limb_bulge` | `rp.limb_bulge` | 膨胀/紧缩修改器 | mesh_name, region, focus, amount, roundness, smooth_iter, smooth_factor, use_center, band, mode | 写 |
+| `limb_bulge` | `rp.limb_bulge` | 膨胀/紧缩修改器 | mesh_name, region, focus, amount, roundness, smooth_iter, smooth_factor, use_center, band, side, mode | 写 |
 | `limb_corrective` | `rp.limb_corrective` | 肩/肘/膝校正形变（建键） | mesh_name, inflate | 写 |
 | `make_bone_chain` | `rp.make_bone_chain` | 建骨链（头发/裙摆） | segments, length_factor, direction, custom_vec, prefix, add_physics, mass, angular_damping, size, group, clear_physics, joint_stiffness, joint_taper, mirror, armature_name | 写 |
 | `make_mmd_model` | `rp.make_mmd_model` | 转 MMD 标准骨 | armature_name | 写 |
@@ -66,6 +67,7 @@ result = json.loads(bpy.context.scene["rp_last_json"])["result"]
 | `rp.build_rig` | 一键建控制骨架 | 唯一入口：按规模建 FK 控制骨架（精简 18 / 标准 28 / 完整 28+2），控制杆在身后、与原骨 90°，旋转和拖拽都能带动模型 |
 | `rp.bulge_center` | 定中心 | 创建/重置膨胀中心手柄（在视口里拖动它来定位置） |
 | `rp.bulge_refresh` | 按中心刷新 | 按中心手柄当前位置重建权重 |
+| `rp.bulge_snap` | 吸附到骨 | 把中心手柄吸附到最近的骨（骨段中点） |
 | `rp.call` | 管线工具分发（MCP 用） | 按白名单调用管线工具：tool=工具名，args_json=JSON 参数字符串 |
 | `rp.chain_weights` | 刷骨链权重 | 按顶点到骨链线段的距离自动刷权重；可按顶点组 / 选中顶点 / 法线朝向限定范围 |
 | `rp.check_deform` | 形变体检（一个入口） | 三合一只读：static=零权重/和≠1/影响骨>4；pose=六组极限姿态边长拉伸；anim=沿动画跨帧扫热点 |

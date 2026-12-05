@@ -30,7 +30,7 @@ Copy-Item -Force ".\third_party\blender_mcp\blender_mcp.py" $addons
 .\install.ps1
 # 或
 Copy-Item -Recurse .\addon\rigify_pipeline "$env:APPDATA\Blender Foundation\Blender\5.2\scripts\addons\"
-# 或用 zip：Blender ▸ 偏好设置 ▸ 插件 ▸ 从磁盘安装 ▸ addon/dist/rigify_pipeline-1.11.0.zip
+# 或用 zip：Blender ▸ 偏好设置 ▸ 插件 ▸ 从磁盘安装 ▸ addon/dist/rigify_pipeline-1.12.0.zip
 ```
 
 启用后：`视图3D ▸ N 面板 ▸ 管线`。
@@ -55,7 +55,7 @@ for c in P.CLASSES: bpy.utils.register_class(c)
 |---|---|---|
 | 面板还是旧样子 | 进程里跑的是旧模块 | 上面的热刷新，或重启 Blender；必要时删 `addons/rigify_pipeline/**/__pycache__` |
 | 按钮点了没反应 | `poll()` 不满足（没有网格/骨架） | 先有网格或骨架再点 |
-| 白模清理看不出变化 | 旧版只改着色器颜色 | 1.11.0 起同时改 `material.diffuse_color`，Solid 视图也生效 |
+| 白模清理看不出变化 | 旧版只改着色器颜色 | 1.12.0 起同时改 `material.diffuse_color`，Solid 视图也生效 |
 | 体型滑条没效果 | 来源不是「MPFB 现场生成」 | 滑条只对 MPFB 生成的人体生效 |
 | 绑骨后调长度导致错位 | 长度会移动骨点 | 长度类只在绑定前调 |
 
