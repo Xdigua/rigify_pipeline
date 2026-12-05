@@ -105,7 +105,7 @@ def make_bone_chains(armature_name=None, segments=4, length_factor=0.9,
                                    size=size, mass=mass, friction=0.5, bounce=0.0,
                                    linear_damping=0.04, angular_damping=angular_damping,
                                    group=group, add_joints=True,
-                                   clear_existing=clear_physics)
+                                   clear_existing=clear_physics, anchor_root=True)
         bpy.ops.object.mode_set(mode='OBJECT')
         rep["physics"] = phys
         if not phys.get("ok"):

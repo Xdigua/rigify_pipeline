@@ -3,7 +3,7 @@
 
 import bpy
 
-from . import base, weight_step, face_ops, preview_ops, preset_ops, chain, build_rig, model_sources, jointfix, corrective, core, dispatch, doctor, preflight_op, jiggle, material, mmd, physics, project, region, smooth, spine, symmetry, viewtools, vrm, white_model  # noqa: F401
+from . import base, weight_step, face_ops, preview_ops, preset_ops, chain, chain_weights, build_rig, model_sources, jointfix, corrective, core, dispatch, doctor, preflight_op, jiggle, material, mmd, physics, project, region, smooth, spine, symmetry, viewtools, vrm, white_model  # noqa: F401
 from .jiggle import CLASSES as JIGGLE
 from .material import CLASSES as MATERIAL
 from .physics import CLASSES as PHYSICS
@@ -29,8 +29,9 @@ from .white_model import CLASSES as WHITE
 from .preview_ops import CLASSES as PREVIEW
 from .preset_ops import CLASSES as PRESET
 from .chain import CLASSES as CHAIN
+from .chain_weights import CLASSES as CHAINW
 
-CLASSES = WEIGHTSTEP + FACEOPS + PREVIEW + PRESET + CHAIN + BUILDRIG + MODELSRC + JOINTFIX + CORRECTIVE + CORE + PREFLIGHT + DOCTOR + JIGGLE + VIEWTOOLS + MATERIAL + PHYSICS + REGION + SMOOTH + SPINE + SYMMETRY + MMD + WHITE + PROJECT + VRM + DISPATCH
+CLASSES = WEIGHTSTEP + FACEOPS + PREVIEW + PRESET + CHAIN + CHAINW + BUILDRIG + MODELSRC + JOINTFIX + CORRECTIVE + CORE + PREFLIGHT + DOCTOR + JIGGLE + VIEWTOOLS + MATERIAL + PHYSICS + REGION + SMOOTH + SPINE + SYMMETRY + MMD + WHITE + PROJECT + VRM + DISPATCH
 
 
 def _purge_legacy():

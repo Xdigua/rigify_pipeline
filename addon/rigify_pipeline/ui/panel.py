@@ -147,8 +147,17 @@ class RP_PT_body(bpy.types.Panel):
             row.prop(sc, "rp_preset_name", text="名")
             row.operator("rp.preset_save", text="存", icon='FILE_TICK')
             row = box.row(align=True)
-            op = row.operator("rp.preset_load", text="载入预设", icon='IMPORT')
+            row.operator("rp.preset_load", text="载入预设", icon='IMPORT')
             row.operator("rp.preset_delete", text="", icon='TRASH')
+            try:
+                from ..ops.preset_ops import thumb_image, list_presets
+                names = list_presets()
+                if names:
+                    img = thumb_image(names[0])
+                    if img is not None:
+                        box.template_preview(img, show_buttons=False)
+            except Exception:
+                pass
 
         def _base(box):
             box.prop(sc, "rp_model_gender", text="性别")
@@ -260,6 +269,8 @@ class RP_PT_rig(bpy.types.Panel):
             r4.prop(sc, "rp_physics_group", text="碰撞组")
             r4.prop(sc, "rp_physics_joints", text="补关节")
             box.prop(sc, "rp_physics_clear", text="先清空已有刚体/关节")
+            box.prop(sc, "rp_physics_bind", text="联动骨骼（播时间轴就能动）")
+            box.prop(sc, "rp_physics_anchor", text="锚定骨链根节")
             op = box.operator("rp.add_physics_mmd", text="★ 加刚体", icon='PHYSICS')
             op.preset = sc.rp_physics_preset
             op.rigid_type = sc.rp_physics_type
@@ -271,6 +282,8 @@ class RP_PT_rig(bpy.types.Panel):
             op.group = sc.rp_physics_group
             op.add_joints = sc.rp_physics_joints
             op.clear_existing = sc.rp_physics_clear
+            op.bind_bones = sc.rp_physics_bind
+            op.anchor_root = sc.rp_physics_anchor
             act = context.active_object
             col_name = ""
             if act is not None:
@@ -280,6 +293,13 @@ class RP_PT_rig(bpy.types.Panel):
             r5 = box.row(align=True)
             r5.operator("rp.physics_display", text="刚体线框", icon='HIDE_OFF')
             r5.operator("rp.physics_audit", text="物理自检", icon='CHECKMARK')
+            r6 = box.row(align=True)
+            o1 = r6.operator("rp.physics_preview", text="模拟 60 帧", icon='PLAY')
+            o1.mode, o1.frames = "simulate", 60
+            o2 = r6.operator("rp.physics_preview", text="烘焙", icon='REC')
+            o2.mode, o2.frames = "bake", 60
+            o3 = r6.operator("rp.physics_preview", text="清缓存", icon='X')
+            o3.mode = "free"
             btn = box.operator("rp.make_bone_chain", text="★ 建骨链（头发/裙摆）", icon='BONE_DATA')
             btn.segments = 4
             btn.direction = 'inherit'
@@ -332,8 +352,12 @@ class RP_PT_checks(bpy.types.Panel):
             row.operator("rp.update_finger_corrective", text="写值", icon='FILE_REFRESH')
             row.operator("rp.limb_corrective", text="肩肘膝", icon='BONE_DATA')
 
+        def _chain_w(box):
+            box.operator("rp.chain_weights", text="★ 刷骨链权重（头发/裙摆）", icon='MOD_VERTEX_WEIGHT')
+
         _safe(_check, col.box(), "权重/体检")
         _safe(_fix, col.box(), "权重/修复")
+        _safe(_chain_w, col.box(), "权重/骨链")
         _safe(_correct, col.box(), "权重/补正")
 
 

@@ -13,6 +13,7 @@ import json
 import pathlib
 
 import bpy
+from mathutils import Vector
 
 from .base import store
 from . import phenotype_catalog as CAT
@@ -50,7 +51,9 @@ def save_preset(name, scene=None):
     data = snapshot(scene)
     path = preset_dir() / f"{name}.json"
     path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
-    return {"ok": True, "name": name, "path": str(path), "keys": len(data) - 2}
+    thumb = render_thumb(name)
+    return {"ok": True, "name": name, "path": str(path), "keys": len(data) - 2,
+            "thumb": str(thumb) if thumb else None}
 
 
 def load_preset(name, scene=None):
@@ -85,6 +88,105 @@ def delete_preset(name):
         return {"ok": False, "error": f"找不到预设 {name}"}
     path.unlink()
     return {"ok": True, "name": name}
+
+
+# ---------------------------------------------------------------- 缩略图
+def thumb_path(name):
+    return preset_dir() / f"{name}.png"
+
+
+def _thumbnail_camera(mesh):
+    """在网格正前方放一个临时相机，返回 (相机对象, 需要恢复的设置 dict)。"""
+    scene = bpy.context.scene
+    mw = mesh.matrix_world
+    coords = [mw @ Vector(c) for c in mesh.bound_box]
+    cx = sum(c.x for c in coords) / 8
+    cy = sum(c.y for c in coords) / 8
+    cz = sum(c.z for c in coords) / 8
+    height = max(c.z for c in coords) - min(c.z for c in coords)
+    dist = max(0.8, height * 1.95)
+    cam_data = bpy.data.cameras.new("_rp_thumb")
+    cam_data.lens = 50
+    cam = bpy.data.objects.new("_rp_thumb_cam", cam_data)
+    scene.collection.objects.link(cam)
+    cam.location = (cx, cy - dist, cz)
+    cam.rotation_euler = (1.5708, 0.0, 0.0)          # 朝 +Y 看
+    return cam
+
+
+def render_thumb(name, mesh=None, size=256):
+    """给预设渲染一张缩略图（成功返回路径，失败返回 None）。"""
+    import math  # noqa: F401
+
+    scene = bpy.context.scene
+    mesh = mesh or next((o for o in scene.objects if o.type == 'MESH'), None)
+    if mesh is None:
+        return None
+    cam = _thumbnail_camera(mesh)
+    old = {
+        "camera": scene.camera,
+        "engine": scene.render.engine,
+        "x": scene.render.resolution_x,
+        "y": scene.render.resolution_y,
+        "path": scene.render.filepath,
+        "pct": scene.render.resolution_percentage,
+        "film": scene.render.film_transparent,
+    }
+    light = None
+    if not any(o.type == 'LIGHT' for o in scene.objects):
+        ld = bpy.data.lights.new("_rp_thumb_l", 'SUN')
+        ld.energy = 3.0
+        light = bpy.data.objects.new("_rp_thumb_l", ld)
+        scene.collection.objects.link(light)
+        light.rotation_euler = (0.9, 0.2, 0.5)
+
+    out = thumb_path(name)
+    try:
+        for engine in ("BLENDER_EEVEE_NEXT", "BLENDER_EEVEE", "CYCLES"):
+            try:
+                scene.render.engine = engine
+                break
+            except TypeError:
+                continue
+        if scene.render.engine == 'CYCLES':
+            scene.cycles.samples = 8
+        scene.render.resolution_x = scene.render.resolution_y = size
+        scene.render.resolution_percentage = 100
+        scene.render.film_transparent = True
+        scene.render.filepath = str(out)
+        scene.camera = cam
+        bpy.ops.render.render(write_still=True)
+        return out if out.exists() else None
+    except Exception as exc:
+        print("[preset] 缩略图渲染失败:", type(exc).__name__, exc)
+        return None
+    finally:
+        scene.camera = old["camera"]
+        try:
+            scene.render.engine = old["engine"]
+        except Exception:
+            pass
+        scene.render.resolution_x = old["x"]
+        scene.render.resolution_y = old["y"]
+        scene.render.resolution_percentage = old["pct"]
+        scene.render.film_transparent = old["film"]
+        scene.render.filepath = old["path"]
+        for o in (cam, light):
+            if o is not None:
+                bpy.data.objects.remove(o, do_unlink=True)
+
+
+def thumb_image(name):
+    """把预设缩略图当 Image 数据块返回（面板里 template_preview 用）。"""
+    p = thumb_path(name)
+    if not p.exists():
+        return None
+    img = bpy.data.images.get(p.name) or bpy.data.images.load(str(p), check_existing=True)
+    try:
+        img.preview_ensure()
+    except Exception:
+        pass
+    return img
 
 
 def _items(self, context):

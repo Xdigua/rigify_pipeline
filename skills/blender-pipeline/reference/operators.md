@@ -15,11 +15,12 @@ result = json.loads(bpy.context.scene["rp_last_json"])["result"]
 | tool | 算子 idname | 中文名 | 允许参数 | 读/写 |
 |---|---|---|---|---|
 | `add_jiggle_bones` | `rp.add_jiggle_bones` | 加软组织抖动（胸/臀） | parts, weight, spring, mesh_name, armature_name | 写 |
-| `add_physics_mmd` | `rp.add_physics_mmd` | 加刚体（MMD 物理） | preset, rigid_type, shape, size, mass, friction, bounce, linear_damping, angular_damping, group, add_joints, armature_name, collection, clear_existing | 写 |
+| `add_physics_mmd` | `rp.add_physics_mmd` | 加刚体（MMD 物理） | preset, rigid_type, shape, size, mass, friction, bounce, linear_damping, angular_damping, group, add_joints, armature_name, collection, clear_existing, bind_bones, anchor_root | 写 |
 | `asset_objects` | `rp.asset_objects` | 列出资产对象 | blend_path | 读 |
 | `audit_actions` | `rp.audit_actions` | 动作清单体检 | — | 读 |
 | `audit_weights` | `rp.audit_weights` | 权重体检 | — | 读 |
 | `build_rig` | `rp.build_rig` | 一键建控制骨架 | tier, fingers, jiggle, physics, custom, gap, clear | 写 |
+| `chain_weights` | `rp.chain_weights` | 刷骨链权重 | mesh_name, armature_name, prefix, radius, falloff, replace, max_influences, parent_share | 写 |
 | `check_deform` | `rp.check_deform` | 形变体检（一个入口） | mode, step, top | 读 |
 | `clean_white_model` | `rp.clean_white_model` | 一键白模清理 | bake_shape_keys, keep_eye_parts | 写 |
 | `doctor` | `rp.doctor` | 体检（缺什么、怎么补） | — | 读 |
@@ -38,6 +39,7 @@ result = json.loads(bpy.context.scene["rp_last_json"])["result"]
 | `pack_and_clean` | `rp.pack_and_clean` | 打包贴图并清理 | — | 写 |
 | `physics_audit` | `rp.physics_audit` | 物理自检 | armature_name | 读 |
 | `physics_display` | `rp.physics_display` | 刚体批量显示 | mode, wire, in_front | 写 |
+| `physics_preview` | `rp.physics_preview` | 物理预览 | mode, frames | 写 |
 | `preflight` | `rp.preflight` | 终检 | refresh | 读 |
 | `preset_delete` | `rp.preset_delete` | 删除体型预设 | name | 写 |
 | `preset_load` | `rp.preset_load` | 载入体型预设 | name | 写 |
@@ -60,6 +62,7 @@ result = json.loads(bpy.context.scene["rp_last_json"])["result"]
 | `rp.audit_weights` | 权重体检 | 只读：零权重顶点、权重和≠1、影响骨>4、非骨骼组、空变形骨 |
 | `rp.build_rig` | 一键建控制骨架 | 唯一入口：按规模建 FK 控制骨架（精简 18 / 标准 28 / 完整 28+2），控制杆在身后、与原骨 90°，旋转和拖拽都能带动模型 |
 | `rp.call` | 管线工具分发（MCP 用） | 按白名单调用管线工具：tool=工具名，args_json=JSON 参数字符串 |
+| `rp.chain_weights` | 刷骨链权重 | 按顶点到骨链线段的距离自动刷权重：半径内越近权重越大，归一化后写入顶点组（默认先清掉同名旧组） |
 | `rp.check_deform` | 形变体检（一个入口） | 三合一只读：static=零权重/和≠1/影响骨>4；pose=六组极限姿态边长拉伸；anim=沿动画跨帧扫热点 |
 | `rp.clean_white_model` | 一键白模清理 | 删辅助几何体 → 清材质槽 → 建哑光白材质(#EEEEEE/粗糙0.85/金属0) → 多次 Purge |
 | `rp.doctor` | 体检（缺什么、怎么补） | 10 项前置检查（含图标与参数一致性），逐条给出「缺什么 / 怎么补」；不知道哪步报错时先点这个 |
@@ -78,6 +81,7 @@ result = json.loads(bpy.context.scene["rp_last_json"])["result"]
 | `rp.pack_and_clean` | 打包贴图并清理 | pack_all + 孤立数据清理；导出前跑一次，避免丢图 |
 | `rp.physics_audit` | 物理自检 | 导出前自检：物理骨没刚体 / 悬空约束 / 零尺寸 / 关节失效 / 碰撞组分布 |
 | `rp.physics_display` | 刚体批量显示 | 把所有刚体/关节切成线框并前置显示；再点一次隐藏（只改显示，不动物理数据） |
+| `rp.physics_preview` | 物理预览 | 模拟 N 帧看头发/裙摆怎么动；可烘焙成缓存（播放更稳），也可清掉缓存重算 |
 | `rp.preflight` | 终检 | 只读：骨架/缩放/材质槽/数据贴图色彩空间/缺失贴图/控制器连通 + 工具箱预检（refresh=True 强制重算缓存） |
 | `rp.preset_delete` | 删除体型预设 | 删掉磁盘上的这个预设文件 |
 | `rp.preset_load` | 载入体型预设 | 把预设里的所有滑条写回当前场景 |

@@ -151,6 +151,53 @@ def audit_physics(armature_name=None):
             "counts": {"bodies": len(bodies), "joints": len(joints), "roots": len(roots)}}
 
 
+# ---------------------------------------------------------------- 物理模拟预览
+def simulate(frames=60, reset=True):
+    """逐帧推进，让 Bullet 把物理算出来（不烘焙，改参数可即时重看）。"""
+    scene = bpy.context.scene
+    if scene.rigidbody_world is None:
+        return {"ok": False, "error": "场景没有刚体世界（先加刚体）"}
+    frames = max(1, min(int(frames), 2000))
+    old_end = scene.frame_end
+    scene.frame_start = 1
+    scene.frame_end = frames
+    if reset:
+        scene.frame_set(1)
+    import time
+    t0 = time.time()
+    for f in range(1, frames + 1):
+        scene.frame_set(f)
+    dt = time.time() - t0
+    return {"ok": True, "frames": frames, "seconds": round(dt, 2),
+            "fps": round(frames / dt, 1) if dt else 0,
+            "cache": "未烘焙（播放时可实时重算）", "frame_end_restored": old_end}
+
+
+def bake(frames=None):
+    scene = bpy.context.scene
+    if scene.rigidbody_world is None:
+        return {"ok": False, "error": "场景没有刚体世界（先加刚体）"}
+    if frames:
+        scene.frame_end = max(1, min(int(frames), 2000))
+    scene.frame_start = 1
+    scene.frame_set(1)
+    try:
+        bpy.ops.ptcache.bake_all(bake=True)
+    except Exception as exc:
+        return {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
+    return {"ok": True, "baked": True, "frame_end": scene.frame_end,
+            "note": "已烘焙；改刚体参数后需要重新烘焙"}
+
+
+def free_bake():
+    scene = bpy.context.scene
+    try:
+        bpy.ops.ptcache.free_bake_all()
+    except Exception as exc:
+        return {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
+    return {"ok": True, "baked": False}
+
+
 class RP_OT_physics_display(bpy.types.Operator):
     bl_idname = "rp.physics_display"
     bl_label = "刚体批量显示"
@@ -192,4 +239,38 @@ class RP_OT_physics_audit(bpy.types.Operator):
         return {'FINISHED'}
 
 
-CLASSES = (RP_OT_physics_display, RP_OT_physics_audit)
+class RP_OT_physics_preview(bpy.types.Operator):
+    bl_idname = "rp.physics_preview"
+    bl_label = "物理预览"
+    bl_description = ("模拟 N 帧看头发/裙摆怎么动；可烘焙成缓存（播放更稳），也可清掉缓存重算")
+    bl_options = {'REGISTER', 'UNDO'}
+
+    mode: bpy.props.EnumProperty(
+        name="模式",
+        items=[("simulate", "模拟 N 帧", "逐帧推进，看效果"),
+               ("bake", "烘焙缓存", "把模拟结果固化，播放更稳"),
+               ("free", "清除缓存", "改过刚体参数后清掉旧缓存")],
+        default="simulate")
+    frames: bpy.props.IntProperty(name="帧数", default=60, min=1, max=2000)
+
+    def execute(self, context):
+        if self.mode == "simulate":
+            rep = simulate(self.frames)
+        elif self.mode == "bake":
+            rep = bake(self.frames)
+        else:
+            rep = free_bake()
+        store(rep)
+        if not rep.get("ok"):
+            self.report({'ERROR'}, rep.get("error", "物理预览失败"))
+            return {'CANCELLED'}
+        if self.mode == "simulate":
+            self.report({'INFO'}, f"模拟 {rep['frames']} 帧（{rep['seconds']}s，{rep['fps']} fps）")
+        elif self.mode == "bake":
+            self.report({'INFO'}, f"已烘焙到第 {rep.get('frame_end')} 帧")
+        else:
+            self.report({'INFO'}, "已清除烘焙缓存")
+        return {'FINISHED'}
+
+
+CLASSES = (RP_OT_physics_display, RP_OT_physics_audit, RP_OT_physics_preview)

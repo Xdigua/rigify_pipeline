@@ -68,6 +68,50 @@ def ensure_mmd_root(arm, name=""):
     return root, True
 
 
+# ---------------------------------------------------------------- 骨 ↔ 刚体 绑定
+def _constraint(owner, name, ctype):
+    c = owner.constraints.get(name) or owner.constraints.new(ctype)
+    c.name = name
+    return c
+
+
+def bind_bone_to_body(arm, body, rigid_type):
+    """按刚体类型建立单向驱动：静止→刚体跟骨；物理→骨跟刚体。
+
+    用 CHILD_OF + childof_set_inverse 保住初始相对位置（用 COPY_TRANSFORMS 会把骨
+    直接搬到刚体原点上，链一歪就飞）。
+    """
+    bone_name = str(body.mmd_rigid.bone)
+    if not bone_name:
+        return None
+    pb = arm.pose.bones.get(bone_name)
+
+    if str(rigid_type) == '0':
+        c = _constraint(body, "rp_phys_childof", 'CHILD_OF')
+        c.target = arm
+        c.subtarget = bone_name
+        try:
+            bpy.context.view_layer.objects.active = body
+            with bpy.context.temp_override(object=body, active_object=body):
+                bpy.ops.constraint.childof_set_inverse(constraint=c.name, owner='OBJECT')
+        except Exception:
+            pass
+        return "body_follows_bone"
+
+    if pb is None:
+        return None
+    c = _constraint(pb, "rp_phys_childof", 'CHILD_OF')
+    c.target = body
+    try:
+        bpy.context.view_layer.objects.active = arm
+        with bpy.context.temp_override(object=arm, active_object=arm,
+                                       pose_bone=pb, active_pose_bone=pb):
+            bpy.ops.constraint.childof_set_inverse(constraint=c.name, owner='BONE')
+    except Exception:
+        pass
+    return "bone_follows_body"
+
+
 def _pose_mode(arm):
     bpy.context.view_layer.objects.active = arm
     if bpy.context.mode != 'OBJECT':
@@ -118,6 +162,8 @@ def _drop_orphan_constraints():
 
 def clear_rigid_bodies(arm, joints_only=False):
     """删掉该骨架（同一个 MMD 根下）的所有刚体与关节。"""
+    if bpy.context.mode != 'OBJECT':
+        bpy.ops.object.mode_set(mode='OBJECT')
     root = find_mmd_root(arm)
     if root is None:
         return {"rigid_bodies": 0, "joints": 0, "constraints": 0}
@@ -158,7 +204,8 @@ def clear_rigid_bodies(arm, joints_only=False):
 def add_rigid_bodies(armature_name=None, preset="body_collision", rigid_type=TYPE_STATIC,
                      shape='CAPSULE', size=0.6, mass=1.0, friction=0.5, bounce=0.0,
                      linear_damping=0.04, angular_damping=0.1, group=0,
-                     add_joints=False, joint_type="", collection="", clear_existing=True):
+                     add_joints=False, joint_type="", collection="", clear_existing=True,
+                     bind_bones=True, anchor_root=True):
     """给骨挂刚体。size 是**骨长倍数**（不是米）。"""
     arm = _find_arm(armature_name)
     if arm is None:
@@ -204,6 +251,29 @@ def add_rigid_bodies(armature_name=None, preset="body_collision", rigid_type=TYP
         rb.size = size3
         rb.collision_group_number = group
 
+    # 骨链：根节改静止体（锚定），其余动态；同组之间不互撞，避免胶囊重叠弹飞
+    if preset in ("chain", "selected_chain"):
+        picked_set = set(picked)
+        for o in bodies:
+            bone_name = str(o.mmd_rigid.bone)
+            pb = arm.pose.bones.get(bone_name)
+            is_root = (pb is None) or (pb.parent is None) or (pb.parent.name not in picked_set)
+            if anchor_root and is_root:
+                o.mmd_rigid.type = TYPE_STATIC
+            mask = list(o.mmd_rigid.collision_group_mask)
+            if 0 <= group < len(mask):
+                mask[group] = True                  # mask = 不与之碰撞的组
+            o.mmd_rigid.collision_group_mask = mask
+
+    bound, bind_errors = 0, []
+    if bind_bones:
+        for o in bodies:
+            try:
+                if bind_bone_to_body(arm, o, o.mmd_rigid.type):
+                    bound += 1
+            except Exception as exc:
+                bind_errors.append(f"{o.name}: {type(exc).__name__}")
+
     joints, joint_errors = 0, []
     want_joints = add_joints or preset in ("chain", "selected_chain")
     if want_joints:
@@ -248,7 +318,10 @@ def add_rigid_bodies(armature_name=None, preset="body_collision", rigid_type=TYP
             "bones": picked[:16], "bone_total": len(picked),
             "detail": [{"name": o.name, "bone": str(o.mmd_rigid.bone),
                         "shape": o.mmd_rigid.shape} for o in bodies[:16]],
-            "joint_errors": joint_errors[:5], "cleared": cleared}
+            "joint_errors": joint_errors[:5], "cleared": cleared,
+            "bound": bound, "bind_errors": bind_errors[:5],
+            "anchored": sum(1 for o in bodies if str(o.mmd_rigid.type) == TYPE_STATIC),
+            "self_collision_off": preset in ("chain", "selected_chain")}
 
 
 class RP_OT_add_physics(bpy.types.Operator):
@@ -286,6 +359,10 @@ class RP_OT_add_physics(bpy.types.Operator):
                                        description="按父骨→子骨成对建关节，让骨链能摆动")
     armature_name: bpy.props.StringProperty(name="骨架名", default="")
     collection: bpy.props.StringProperty(name="放进集合", default="")
+    anchor_root: bpy.props.BoolProperty(name="锚定骨链根节", default=True,
+                                        description="把每节链的第一节设成静止体，避免整条链掉下去")
+    bind_bones: bpy.props.BoolProperty(name="联动骨骼", default=True,
+                                       description="静止体跟骨走 / 物理体带动骨（不加则播时间轴看不到效果）")
     clear_existing: bpy.props.BoolProperty(name="先清空已有刚体/关节", default=True,
                                           description="同一骨架上再点一次时，先删掉旧的刚体与关节，避免叠加")
 
@@ -294,7 +371,8 @@ class RP_OT_add_physics(bpy.types.Operator):
             self.armature_name or None, self.preset, self.rigid_type, self.shape,
             self.size, self.mass, self.friction, self.bounce,
             self.linear_damping, self.angular_damping, self.group,
-            self.add_joints, "", self.collection, self.clear_existing)
+            self.add_joints, "", self.collection, self.clear_existing, self.bind_bones,
+            self.anchor_root)
         if not rep.get("ok"):
             store(rep)
             self.report({'ERROR'}, rep.get("error", "加刚体失败"))
@@ -334,12 +412,16 @@ def register_props():
     S.rp_physics_group = bpy.props.IntProperty(name="碰撞组", default=0, min=0, max=15)
     S.rp_physics_joints = bpy.props.BoolProperty(name="补关节", default=True,
                                                 description="父骨→子骨自动建关节")
+    S.rp_physics_anchor = bpy.props.BoolProperty(name="锚定根节", default=True,
+                                                description="骨链第一节设静止体，防止整链掉落")
+    S.rp_physics_bind = bpy.props.BoolProperty(name="联动骨骼", default=True,
+                                               description="静止体跟骨 / 物理体带动骨")
     S.rp_physics_clear = bpy.props.BoolProperty(name="先清空", default=True,
                                                 description="再点一次时先删掉旧的刚体与关节")
 
 
 def unregister_props():
     for n in ("preset", "type", "shape", "size", "mass", "friction", "bounce", "group",
-              "joints", "clear"):
+              "joints", "clear", "bind", "anchor"):
         if hasattr(bpy.types.Scene, "rp_physics_" + n):
             delattr(bpy.types.Scene, "rp_physics_" + n)
