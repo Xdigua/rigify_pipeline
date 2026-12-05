@@ -186,8 +186,28 @@ class RP_PT_body(bpy.types.Panel):
             r.prop(sc, "rp_boost_hand", text="手")
             r.prop(sc, "rp_boost_foot", text="脚")
 
+        def _bulge(box):
+            box.label(text="膨胀修改器（不改 target，随时可移除）")
+            r = box.row(align=True)
+            r.prop(sc, "rp_bulge_region", text="")
+            r.prop(sc, "rp_bulge_amount", text="膨胀", slider=True)
+            r = box.row(align=True)
+            r.prop(sc, "rp_bulge_round", text="球化", slider=True)
+            r.prop(sc, "rp_bulge_smooth", text="平滑")
+            r = box.row(align=True)
+            op = r.operator("rp.limb_bulge", text="＋ 加膨胀")
+            op.region = sc.rp_bulge_region
+            op.amount = sc.rp_bulge_amount
+            op.roundness = sc.rp_bulge_round
+            op.smooth_iter = sc.rp_bulge_smooth
+            op.mode = "add"
+            op2 = r.operator("rp.limb_bulge", text="× 移除")
+            op2.region = sc.rp_bulge_region
+            op2.mode = "remove"
+
         _safe(_preset, col.box(), "体型/预设")
         _safe(_base, col.box(), "体型/基础")
+        _safe(_bulge, col.box(), "体型/膨胀")
 
         drawn = set()
         for group in CAT.GROUPS:
