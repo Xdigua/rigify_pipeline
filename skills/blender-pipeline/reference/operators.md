@@ -15,7 +15,7 @@ result = json.loads(bpy.context.scene["rp_last_json"])["result"]
 | tool | 算子 idname | 中文名 | 允许参数 | 读/写 |
 |---|---|---|---|---|
 | `add_jiggle_bones` | `rp.add_jiggle_bones` | 加软组织抖动（胸/臀） | parts, weight, spring, mesh_name, armature_name | 写 |
-| `add_physics_mmd` | `rp.add_physics_mmd` | 加刚体（MMD 物理） | preset, rigid_type, shape, size, mass, friction, bounce, linear_damping, angular_damping, group, add_joints, armature_name, collection | 写 |
+| `add_physics_mmd` | `rp.add_physics_mmd` | 加刚体（MMD 物理） | preset, rigid_type, shape, size, mass, friction, bounce, linear_damping, angular_damping, group, add_joints, armature_name, collection, clear_existing | 写 |
 | `asset_objects` | `rp.asset_objects` | 列出资产对象 | blend_path | 读 |
 | `audit_actions` | `rp.audit_actions` | 动作清单体检 | — | 读 |
 | `audit_weights` | `rp.audit_weights` | 权重体检 | — | 读 |

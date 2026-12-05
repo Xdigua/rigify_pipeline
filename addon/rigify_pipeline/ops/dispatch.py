@@ -55,7 +55,7 @@ TOOLS = {
     "add_physics_mmd": ("rp.add_physics_mmd", ("preset", "rigid_type", "shape", "size", "mass",
                                                   "friction", "bounce", "linear_damping",
                                                   "angular_damping", "group", "add_joints",
-                                                  "armature_name", "collection"), "write"),
+                                                  "armature_name", "collection", "clear_existing"), "write"),
     "init_project": ("rp.init_project", ("root", "dry_run"), "write"),
 
     "pack_and_clean": ("rp.pack_and_clean", (), "write"),

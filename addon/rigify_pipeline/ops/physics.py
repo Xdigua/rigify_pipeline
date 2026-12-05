@@ -93,10 +93,72 @@ def _picked_bones(arm, preset):
     return uniq, None
 
 
+# ---------------------------------------------------------------- 清理旧刚体
+def _belongs_to(obj, root):
+    p = obj
+    while p is not None:
+        if p == root:
+            return True
+        p = p.parent
+    return False
+
+
+def _drop_orphan_constraints():
+    """清掉刚体删掉后残留的约束空物体（否则动画里会报目标丢失）。"""
+    killed = 0
+    for o in list(bpy.data.objects):
+        if o.type != 'EMPTY' or not hasattr(o, "rigid_body_constraint") or o.rigid_body_constraint is None:
+            continue
+        rbc = o.rigid_body_constraint
+        if getattr(rbc, "object1", None) is None and getattr(rbc, "object2", None) is None:
+            bpy.data.objects.remove(o, do_unlink=True)
+            killed += 1
+    return killed
+
+
+def clear_rigid_bodies(arm, joints_only=False):
+    """删掉该骨架（同一个 MMD 根下）的所有刚体与关节。"""
+    root = find_mmd_root(arm)
+    if root is None:
+        return {"rigid_bodies": 0, "joints": 0, "constraints": 0}
+    joints = [o for o in bpy.data.objects
+              if getattr(o, "mmd_type", None) == 'JOINT' and _belongs_to(o, root)]
+    bodies = [o for o in bpy.data.objects
+              if getattr(o, "mmd_type", None) == 'RIGID_BODY' and _belongs_to(o, root)]
+
+    def _remove(objs, op):
+        # 只用名字，不缓存对象引用：删完以后旧的 StructRNA 会失效
+        names = [o.name for o in objs if o.name in bpy.data.objects]
+        if not names:
+            return 0
+        bpy.ops.object.select_all(action='DESELECT')
+        alive = [bpy.data.objects[n] for n in names if n in bpy.data.objects]
+        for o in alive:
+            o.select_set(True)
+        if not alive:
+            return 0
+        bpy.context.view_layer.objects.active = alive[0]
+        try:
+            op()
+        except Exception:
+            pass
+        # 兜底：算子没删干净就按名字直接删
+        for n in names:
+            obj = bpy.data.objects.get(n)
+            if obj is not None:
+                bpy.data.objects.remove(obj, do_unlink=True)
+        return len(names)
+
+    n_j = _remove(joints, bpy.ops.mmd_tools.joint_remove)
+    n_b = 0 if joints_only else _remove(bodies, bpy.ops.mmd_tools.rigid_body_remove)
+    n_c = _drop_orphan_constraints()
+    return {"rigid_bodies": n_b, "joints": n_j, "constraints": n_c}
+
+
 def add_rigid_bodies(armature_name=None, preset="body_collision", rigid_type=TYPE_STATIC,
                      shape='CAPSULE', size=0.6, mass=1.0, friction=0.5, bounce=0.0,
                      linear_damping=0.04, angular_damping=0.1, group=0,
-                     add_joints=False, joint_type="", collection=""):
+                     add_joints=False, joint_type="", collection="", clear_existing=True):
     """给骨挂刚体。size 是**骨长倍数**（不是米）。"""
     arm = _find_arm(armature_name)
     if arm is None:
@@ -107,6 +169,9 @@ def add_rigid_bodies(armature_name=None, preset="body_collision", rigid_type=TYP
         return {"ok": False, "error": err}
 
     root, created_root = ensure_mmd_root(arm)
+    cleared = {"rigid_bodies": 0, "joints": 0, "constraints": 0}
+    if clear_existing:
+        cleared = clear_rigid_bodies(arm)
     before = {o.name for o in bpy.data.objects if getattr(o, "mmd_type", None) == 'RIGID_BODY'}
 
     _pose_mode(arm)
@@ -183,7 +248,7 @@ def add_rigid_bodies(armature_name=None, preset="body_collision", rigid_type=TYP
             "bones": picked[:16], "bone_total": len(picked),
             "detail": [{"name": o.name, "bone": str(o.mmd_rigid.bone),
                         "shape": o.mmd_rigid.shape} for o in bodies[:16]],
-            "joint_errors": joint_errors[:5]}
+            "joint_errors": joint_errors[:5], "cleared": cleared}
 
 
 class RP_OT_add_physics(bpy.types.Operator):
@@ -221,13 +286,15 @@ class RP_OT_add_physics(bpy.types.Operator):
                                        description="按父骨→子骨成对建关节，让骨链能摆动")
     armature_name: bpy.props.StringProperty(name="骨架名", default="")
     collection: bpy.props.StringProperty(name="放进集合", default="")
+    clear_existing: bpy.props.BoolProperty(name="先清空已有刚体/关节", default=True,
+                                          description="同一骨架上再点一次时，先删掉旧的刚体与关节，避免叠加")
 
     def execute(self, context):
         rep = add_rigid_bodies(
             self.armature_name or None, self.preset, self.rigid_type, self.shape,
             self.size, self.mass, self.friction, self.bounce,
             self.linear_damping, self.angular_damping, self.group,
-            self.add_joints, "", self.collection)
+            self.add_joints, "", self.collection, self.clear_existing)
         if not rep.get("ok"):
             store(rep)
             self.report({'ERROR'}, rep.get("error", "加刚体失败"))
@@ -267,9 +334,12 @@ def register_props():
     S.rp_physics_group = bpy.props.IntProperty(name="碰撞组", default=0, min=0, max=15)
     S.rp_physics_joints = bpy.props.BoolProperty(name="补关节", default=True,
                                                 description="父骨→子骨自动建关节")
+    S.rp_physics_clear = bpy.props.BoolProperty(name="先清空", default=True,
+                                                description="再点一次时先删掉旧的刚体与关节")
 
 
 def unregister_props():
-    for n in ("preset", "type", "shape", "size", "mass", "friction", "bounce", "group", "joints"):
+    for n in ("preset", "type", "shape", "size", "mass", "friction", "bounce", "group",
+              "joints", "clear"):
         if hasattr(bpy.types.Scene, "rp_physics_" + n):
             delattr(bpy.types.Scene, "rp_physics_" + n)

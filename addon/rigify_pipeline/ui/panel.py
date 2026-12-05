@@ -250,6 +250,7 @@ class RP_PT_rig(bpy.types.Panel):
             r4 = box.row(align=True)
             r4.prop(sc, "rp_physics_group", text="碰撞组")
             r4.prop(sc, "rp_physics_joints", text="补关节")
+            box.prop(sc, "rp_physics_clear", text="先清空已有刚体/关节")
             op = box.operator("rp.add_physics_mmd", text="★ 加刚体", icon='PHYSICS')
             op.preset = sc.rp_physics_preset
             op.rigid_type = sc.rp_physics_type
@@ -260,6 +261,7 @@ class RP_PT_rig(bpy.types.Panel):
             op.bounce = sc.rp_physics_bounce
             op.group = sc.rp_physics_group
             op.add_joints = sc.rp_physics_joints
+            op.clear_existing = sc.rp_physics_clear
             act = context.active_object
             col_name = ""
             if act is not None:
