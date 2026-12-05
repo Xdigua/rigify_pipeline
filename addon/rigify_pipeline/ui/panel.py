@@ -271,6 +271,10 @@ class RP_PT_rig(bpy.types.Panel):
             box.prop(sc, "rp_physics_clear", text="先清空已有刚体/关节")
             box.prop(sc, "rp_physics_bind", text="联动骨骼（播时间轴就能动）")
             box.prop(sc, "rp_physics_anchor", text="锚定骨链根节")
+            r7 = box.row(align=True)
+            r7.prop(sc, "rp_physics_stiffness", text="关节刚度")
+            r7.prop(sc, "rp_physics_taper", text="软化")
+            r7.prop(sc, "rp_physics_limit", text="摆角")
             op = box.operator("rp.add_physics_mmd", text="★ 加刚体", icon='PHYSICS')
             op.preset = sc.rp_physics_preset
             op.rigid_type = sc.rp_physics_type
@@ -284,6 +288,9 @@ class RP_PT_rig(bpy.types.Panel):
             op.clear_existing = sc.rp_physics_clear
             op.bind_bones = sc.rp_physics_bind
             op.anchor_root = sc.rp_physics_anchor
+            op.joint_stiffness = sc.rp_physics_stiffness
+            op.joint_taper = sc.rp_physics_taper
+            op.joint_limit_deg = sc.rp_physics_limit
             act = context.active_object
             col_name = ""
             if act is not None:

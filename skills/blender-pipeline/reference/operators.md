@@ -15,12 +15,12 @@ result = json.loads(bpy.context.scene["rp_last_json"])["result"]
 | tool | 算子 idname | 中文名 | 允许参数 | 读/写 |
 |---|---|---|---|---|
 | `add_jiggle_bones` | `rp.add_jiggle_bones` | 加软组织抖动（胸/臀） | parts, weight, spring, mesh_name, armature_name | 写 |
-| `add_physics_mmd` | `rp.add_physics_mmd` | 加刚体（MMD 物理） | preset, rigid_type, shape, size, mass, friction, bounce, linear_damping, angular_damping, group, add_joints, armature_name, collection, clear_existing, bind_bones, anchor_root | 写 |
+| `add_physics_mmd` | `rp.add_physics_mmd` | 加刚体（MMD 物理） | preset, rigid_type, shape, size, mass, friction, bounce, linear_damping, angular_damping, group, add_joints, armature_name, collection, clear_existing, bind_bones, anchor_root, joint_stiffness, joint_taper, joint_limit_deg | 写 |
 | `asset_objects` | `rp.asset_objects` | 列出资产对象 | blend_path | 读 |
 | `audit_actions` | `rp.audit_actions` | 动作清单体检 | — | 读 |
 | `audit_weights` | `rp.audit_weights` | 权重体检 | — | 读 |
 | `build_rig` | `rp.build_rig` | 一键建控制骨架 | tier, fingers, jiggle, physics, custom, gap, clear | 写 |
-| `chain_weights` | `rp.chain_weights` | 刷骨链权重 | mesh_name, armature_name, prefix, radius, falloff, replace, max_influences, parent_share | 写 |
+| `chain_weights` | `rp.chain_weights` | 刷骨链权重 | mesh_name, armature_name, prefix, radius, falloff, replace, max_influences, parent_share, filter_mode, group_name, normal_mode, normal_threshold | 写 |
 | `check_deform` | `rp.check_deform` | 形变体检（一个入口） | mode, step, top | 读 |
 | `clean_white_model` | `rp.clean_white_model` | 一键白模清理 | bake_shape_keys, keep_eye_parts | 写 |
 | `doctor` | `rp.doctor` | 体检（缺什么、怎么补） | — | 读 |
@@ -62,7 +62,7 @@ result = json.loads(bpy.context.scene["rp_last_json"])["result"]
 | `rp.audit_weights` | 权重体检 | 只读：零权重顶点、权重和≠1、影响骨>4、非骨骼组、空变形骨 |
 | `rp.build_rig` | 一键建控制骨架 | 唯一入口：按规模建 FK 控制骨架（精简 18 / 标准 28 / 完整 28+2），控制杆在身后、与原骨 90°，旋转和拖拽都能带动模型 |
 | `rp.call` | 管线工具分发（MCP 用） | 按白名单调用管线工具：tool=工具名，args_json=JSON 参数字符串 |
-| `rp.chain_weights` | 刷骨链权重 | 按顶点到骨链线段的距离自动刷权重：半径内越近权重越大，归一化后写入顶点组（默认先清掉同名旧组） |
+| `rp.chain_weights` | 刷骨链权重 | 按顶点到骨链线段的距离自动刷权重；可按顶点组 / 选中顶点 / 法线朝向限定范围 |
 | `rp.check_deform` | 形变体检（一个入口） | 三合一只读：static=零权重/和≠1/影响骨>4；pose=六组极限姿态边长拉伸；anim=沿动画跨帧扫热点 |
 | `rp.clean_white_model` | 一键白模清理 | 删辅助几何体 → 清材质槽 → 建哑光白材质(#EEEEEE/粗糙0.85/金属0) → 多次 Purge |
 | `rp.doctor` | 体检（缺什么、怎么补） | 10 项前置检查（含图标与参数一致性），逐条给出「缺什么 / 怎么补」；不知道哪步报错时先点这个 |

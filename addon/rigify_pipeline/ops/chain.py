@@ -31,7 +31,8 @@ def _find_arm(name=None):
 def make_bone_chains(armature_name=None, segments=4, length_factor=0.9,
                      direction="inherit", custom_vec=(0.0, 0.0, -1.0),
                      prefix="", add_physics=True, mass=1.0, angular_damping=0.5,
-                     size=0.6, group=0, clear_physics=False):
+                     size=0.6, group=0, clear_physics=False,
+                     joint_stiffness=0.5, joint_taper=0.4):
     arm = _find_arm(armature_name)
     if arm is None:
         return {"ok": False, "error": "没找到骨架"}
@@ -105,7 +106,9 @@ def make_bone_chains(armature_name=None, segments=4, length_factor=0.9,
                                    size=size, mass=mass, friction=0.5, bounce=0.0,
                                    linear_damping=0.04, angular_damping=angular_damping,
                                    group=group, add_joints=True,
-                                   clear_existing=clear_physics, anchor_root=True)
+                                   clear_existing=clear_physics, anchor_root=True,
+                                   joint_stiffness=joint_stiffness,
+                                   joint_taper=joint_taper)
         bpy.ops.object.mode_set(mode='OBJECT')
         rep["physics"] = phys
         if not phys.get("ok"):

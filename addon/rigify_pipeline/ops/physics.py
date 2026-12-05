@@ -201,11 +201,59 @@ def clear_rigid_bodies(arm, joints_only=False):
     return {"rigid_bodies": n_b, "joints": n_j, "constraints": n_c}
 
 
+# ---------------------------------------------------------------- 关节刚度
+def tune_joints(arm, stiffness=0.5, taper=0.4, limit_deg=45.0, damping=0.5):
+    """给刚建好的关节加角弹簧；越靠链尾越软。返回改了几个。"""
+    if stiffness <= 0:
+        return 0
+    joints = [o for o in bpy.data.objects
+              if getattr(o, "mmd_type", None) == 'JOINT'
+              and (arm is None or _belongs_to(o, find_mmd_root(arm) or arm))]
+    if not joints:
+        return 0
+
+    def depth(j):
+        """关节挂的子骨离链根有多深（决定软硬）。"""
+        name = str(getattr(j.mmd_joint, "name_j", "") or "")
+        bone = arm.data.bones.get(name) if arm else None
+        d = 0
+        while bone is not None and bone.parent is not None:
+            d += 1
+            bone = bone.parent
+        return d
+
+    joints.sort(key=lambda j: (depth(j), j.name))
+    n = len(joints)
+    limit = max(1.0, float(limit_deg)) * 3.14159265 / 180.0
+    done = 0
+    for i, j in enumerate(joints):
+        factor = 1.0 - max(0.0, min(1.0, taper)) * (i / (n - 1) if n > 1 else 0.0)
+        k = max(0.01, stiffness * factor)
+        c = getattr(j, "rigid_body_constraint", None)
+        if c is not None:
+            for axis in ("x", "y", "z"):
+                if hasattr(c, f"use_spring_ang_{axis}"):
+                    setattr(c, f"use_spring_ang_{axis}", True)
+                    setattr(c, f"spring_stiffness_ang_{axis}", k)
+                    setattr(c, f"spring_damping_ang_{axis}", damping)
+                if hasattr(c, f"use_limit_ang_{axis}"):
+                    setattr(c, f"use_limit_ang_{axis}", True)
+                    setattr(c, f"limit_ang_{axis}_lower", -limit)
+                    setattr(c, f"limit_ang_{axis}_upper", limit)
+        try:
+            j.mmd_joint.spring_angular = (k, k, k)     # MMD 导出也带上刚度
+        except Exception:
+            pass
+        done += 1
+    return done
+
+
 def add_rigid_bodies(armature_name=None, preset="body_collision", rigid_type=TYPE_STATIC,
                      shape='CAPSULE', size=0.6, mass=1.0, friction=0.5, bounce=0.0,
                      linear_damping=0.04, angular_damping=0.1, group=0,
                      add_joints=False, joint_type="", collection="", clear_existing=True,
-                     bind_bones=True, anchor_root=True):
+                     bind_bones=True, anchor_root=True,
+                     joint_stiffness=0.5, joint_taper=0.4, joint_limit_deg=45.0):
     """给骨挂刚体。size 是**骨长倍数**（不是米）。"""
     arm = _find_arm(armature_name)
     if arm is None:
@@ -294,6 +342,9 @@ def add_rigid_bodies(armature_name=None, preset="body_collision", rigid_type=TYP
                 joints += 1
             except Exception as exc:
                 joint_errors.append(f"{parent}→{n}: {type(exc).__name__}")
+    if joints and joint_stiffness > 0:
+        tune_joints(arm, joint_stiffness, joint_taper, joint_limit_deg)
+
     if joint_type:
         for o in bpy.data.objects:
             if getattr(o, "mmd_type", None) == 'JOINT' and hasattr(o.mmd_joint, "type"):
@@ -321,7 +372,9 @@ def add_rigid_bodies(armature_name=None, preset="body_collision", rigid_type=TYP
             "joint_errors": joint_errors[:5], "cleared": cleared,
             "bound": bound, "bind_errors": bind_errors[:5],
             "anchored": sum(1 for o in bodies if str(o.mmd_rigid.type) == TYPE_STATIC),
-            "self_collision_off": preset in ("chain", "selected_chain")}
+            "self_collision_off": preset in ("chain", "selected_chain"),
+            "joint_stiffness": joint_stiffness, "joint_taper": joint_taper,
+            "joint_limit_deg": joint_limit_deg}
 
 
 class RP_OT_add_physics(bpy.types.Operator):
@@ -359,6 +412,11 @@ class RP_OT_add_physics(bpy.types.Operator):
                                        description="按父骨→子骨成对建关节，让骨链能摆动")
     armature_name: bpy.props.StringProperty(name="骨架名", default="")
     collection: bpy.props.StringProperty(name="放进集合", default="")
+    joint_stiffness: bpy.props.FloatProperty(name="关节刚度", default=0.5, min=0.0, max=10.0,
+                                            description="角弹簧刚度；0=不设，头发/裙摆 0.3~2")
+    joint_taper: bpy.props.FloatProperty(name="逐节软化", default=0.4, min=0.0, max=1.0,
+                                        description="越靠链尾越软的比例")
+    joint_limit_deg: bpy.props.FloatProperty(name="每节摆角(°)", default=45.0, min=1.0, max=180.0)
     anchor_root: bpy.props.BoolProperty(name="锚定骨链根节", default=True,
                                         description="把每节链的第一节设成静止体，避免整条链掉下去")
     bind_bones: bpy.props.BoolProperty(name="联动骨骼", default=True,
@@ -372,7 +430,8 @@ class RP_OT_add_physics(bpy.types.Operator):
             self.size, self.mass, self.friction, self.bounce,
             self.linear_damping, self.angular_damping, self.group,
             self.add_joints, "", self.collection, self.clear_existing, self.bind_bones,
-            self.anchor_root)
+            self.anchor_root, self.joint_stiffness, self.joint_taper,
+            self.joint_limit_deg)
         if not rep.get("ok"):
             store(rep)
             self.report({'ERROR'}, rep.get("error", "加刚体失败"))
@@ -412,6 +471,9 @@ def register_props():
     S.rp_physics_group = bpy.props.IntProperty(name="碰撞组", default=0, min=0, max=15)
     S.rp_physics_joints = bpy.props.BoolProperty(name="补关节", default=True,
                                                 description="父骨→子骨自动建关节")
+    S.rp_physics_stiffness = bpy.props.FloatProperty(name="关节刚度", default=0.5, min=0.0, max=10.0)
+    S.rp_physics_taper = bpy.props.FloatProperty(name="逐节软化", default=0.4, min=0.0, max=1.0)
+    S.rp_physics_limit = bpy.props.FloatProperty(name="每节摆角", default=45.0, min=1.0, max=180.0)
     S.rp_physics_anchor = bpy.props.BoolProperty(name="锚定根节", default=True,
                                                 description="骨链第一节设静止体，防止整链掉落")
     S.rp_physics_bind = bpy.props.BoolProperty(name="联动骨骼", default=True,
@@ -422,6 +484,6 @@ def register_props():
 
 def unregister_props():
     for n in ("preset", "type", "shape", "size", "mass", "friction", "bounce", "group",
-              "joints", "clear", "bind", "anchor"):
+              "joints", "clear", "bind", "anchor", "stiffness", "taper", "limit"):
         if hasattr(bpy.types.Scene, "rp_physics_" + n):
             delattr(bpy.types.Scene, "rp_physics_" + n)
