@@ -151,11 +151,11 @@ _RAW = [
      ["r-upperarm-fat-incr", "r-lowerarm-fat-incr"],
      ["r-upperarm-fat-decr", "r-lowerarm-fat-decr"]),
     ("arm_width_L", "左臂粗细", "手臂", False,
-     ["l-upperarm-scale-horiz-incr", "l-lowerarm-scale-horiz-incr"],
-     ["l-upperarm-scale-horiz-decr", "l-lowerarm-scale-horiz-decr"]),
+     ["l-upperarm-scale-horiz-incr", "l-lowerarm-scale-horiz-incr", "measure-upperarm-circ-incr"],
+     ["l-upperarm-scale-horiz-decr", "l-lowerarm-scale-horiz-decr", "measure-upperarm-circ-decr"]),
     ("arm_width_R", "右臂粗细", "手臂", False,
-     ["r-upperarm-scale-horiz-incr", "r-lowerarm-scale-horiz-incr"],
-     ["r-upperarm-scale-horiz-decr", "r-lowerarm-scale-horiz-decr"]),
+     ["r-upperarm-scale-horiz-incr", "r-lowerarm-scale-horiz-incr", "measure-upperarm-circ-incr"],
+     ["r-upperarm-scale-horiz-decr", "r-lowerarm-scale-horiz-decr", "measure-upperarm-circ-decr"]),
 
     # ---------------------------------------------------------------- 腿（左右）
     ("leg_muscle_L", "左腿肌肉", "腿", False,
@@ -171,11 +171,15 @@ _RAW = [
      ["r-upperleg-fat-incr", "r-lowerleg-fat-incr"],
      ["r-upperleg-fat-decr", "r-lowerleg-fat-decr"]),
     ("leg_width_L", "左腿粗细", "腿", False,
-     ["l-upperleg-scale-horiz-incr", "l-lowerleg-scale-horiz-incr"],
-     ["l-upperleg-scale-horiz-decr", "l-lowerleg-scale-horiz-decr"]),
+     ["l-upperleg-scale-horiz-incr", "l-lowerleg-scale-horiz-incr",
+      "measure-thigh-circ-incr", "measure-calf-circ-incr"],
+     ["l-upperleg-scale-horiz-decr", "l-lowerleg-scale-horiz-decr",
+      "measure-thigh-circ-decr", "measure-calf-circ-decr"]),
     ("leg_width_R", "右腿粗细", "腿", False,
-     ["r-upperleg-scale-horiz-incr", "r-lowerleg-scale-horiz-incr"],
-     ["r-upperleg-scale-horiz-decr", "r-lowerleg-scale-horiz-decr"]),
+     ["r-upperleg-scale-horiz-incr", "r-lowerleg-scale-horiz-incr",
+      "measure-thigh-circ-incr", "measure-calf-circ-incr"],
+     ["r-upperleg-scale-horiz-decr", "r-lowerleg-scale-horiz-decr",
+      "measure-thigh-circ-decr", "measure-calf-circ-decr"]),
     ("leg_shape_L", "左腿型(O↔X)", "腿", False,
      ["l-leg-valgus-incr"], ["l-leg-valgus-decr"]),
     ("leg_shape_R", "右腿型(O↔X)", "腿", False,
@@ -405,15 +409,20 @@ def targets_for_value(entry, value):
     return [(n, weight) for n in names]
 
 
-def targets_for_values(values, female=True):
-    """{key: value} → 全部 (target, weight)；同名去重取最大权重。"""
+def targets_for_values(values, female=True, strength=1.0):
+    """{key: value} → 全部 (target, weight)；同名去重取最大权重。
+
+    ``strength`` 是全局倍率（默认 1.0）：MPFB 的 target 是线性偏移，
+    权重 2.0 就等于两倍形变，用来把"变化太小"的滑条放大。
+    """
     merged = {}
     for e in all_entries():
         if e["female_only"] and not female:
             continue
         for name, w in targets_for_value(e, values.get(e["key"], NEUTRAL)):
             merged[name] = max(merged.get(name, 0.0), w)
-    return sorted(merged.items())
+    k = max(0.1, min(3.0, float(strength)))
+    return sorted((n, round(min(3.0, w * k), 3)) for n, w in merged.items())
 
 
 def props_spec():

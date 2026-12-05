@@ -170,6 +170,7 @@ class RP_PT_body(bpy.types.Panel):
             r2.prop(sc, "rp_model_height", text="身高", slider=True)
             r2.prop(sc, "rp_model_age", text="年龄", slider=True)
             box.prop(sc, "rp_model_race", text="人种")
+            box.prop(sc, "rp_model_strength", text="塑形强度", slider=True)
 
         _safe(_preset, col.box(), "体型/预设")
         _safe(_base, col.box(), "体型/基础")

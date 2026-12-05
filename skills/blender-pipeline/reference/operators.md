@@ -20,7 +20,7 @@ result = json.loads(bpy.context.scene["rp_last_json"])["result"]
 | `audit_actions` | `rp.audit_actions` | 动作清单体检 | — | 读 |
 | `audit_weights` | `rp.audit_weights` | 权重体检 | — | 读 |
 | `build_rig` | `rp.build_rig` | 一键建控制骨架 | tier, fingers, jiggle, physics, custom, gap, clear | 写 |
-| `chain_weights` | `rp.chain_weights` | 刷骨链权重 | mesh_name, armature_name, prefix, radius, falloff, replace, max_influences, parent_share, filter_mode, group_name, normal_mode, normal_threshold, smooth, smooth_factor | 写 |
+| `chain_weights` | `rp.chain_weights` | 刷骨链权重 | mesh_name, armature_name, prefix, radius, falloff, replace, max_influences, parent_share, filter_mode, group_name, normal_mode, normal_threshold, smooth, smooth_factor, mirror | 写 |
 | `check_deform` | `rp.check_deform` | 形变体检（一个入口） | mode, step, top | 读 |
 | `clean_white_model` | `rp.clean_white_model` | 一键白模清理 | bake_shape_keys, keep_eye_parts | 写 |
 | `doctor` | `rp.doctor` | 体检（缺什么、怎么补） | — | 读 |

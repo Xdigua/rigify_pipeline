@@ -120,11 +120,51 @@ def _smooth_weights(mesh, want, iterations=1, factor=0.5):
     return {g: [(v, w) for v, w in wd.items() if w > 1e-5] for g, wd in cur.items()}
 
 
+_PAIRS = [(".L", ".R"), ("_L", "_R"), ("-L", "-R"), ("l-", "r-"),
+          ("left", "right"), ("Left", "Right"), ("左", "右")]
+
+
+def mirror_name(name):
+    for a, b in _PAIRS:
+        if a in name:
+            return name.replace(a, b, 1)
+        if b in name:
+            return name.replace(b, a, 1)
+    return None
+
+
+def _mirror_pairs(mesh, merged):
+    """把「左侧骨 → 权重」镜像到右侧同名骨，顶点按 -x 位置配对。"""
+    # 空间索引：把顶点按 (-x, y, z) 圆整成 key
+    index = {}
+    for v in mesh.data.vertices:
+        p = mesh.matrix_world @ v.co
+        key = (round(-p.x, 4), round(p.y, 4), round(p.z, 4))
+        index.setdefault(key, v.index)
+
+    added, pairs_done = {}, 0
+    for g, pairs in merged.items():
+        twin = mirror_name(g)
+        if not twin or twin in merged:
+            continue
+        out = []
+        for idx, w in pairs:
+            p = mesh.matrix_world @ mesh.data.vertices[idx].co
+            key = (round(-p.x, 4), round(p.y, 4), round(p.z, 4))
+            j = index.get(key)
+            if j is not None:
+                out.append((j, w))
+        if out:
+            added[twin] = out
+            pairs_done += 1
+    return added, pairs_done
+
+
 def auto_weight_chain(mesh_name=None, armature_name=None, bones=None, prefix="",
                       radius=0.15, falloff=2.0, replace=True, max_influences=4,
                       parent_share=0.25, filter_mode="none", group_name="",
                       normal_mode="off", normal_threshold=0.15,
-                      smooth=1, smooth_factor=0.5):
+                      smooth=1, smooth_factor=0.5, mirror=True):
     mesh = _pick_mesh(mesh_name)
     if mesh is None:
         return {"ok": False, "error": "没找到网格"}
@@ -247,6 +287,11 @@ def auto_weight_chain(mesh_name=None, armature_name=None, bones=None, prefix="",
     merged = {g: [(i, w / totals[i]) for i, w in pairs if totals.get(i, 0.0) > 1e-9]
               for g, pairs in merged.items()}
 
+    mirrored = {}
+    if mirror:
+        mirrored, _n = _mirror_pairs(mesh, merged)
+        merged.update(mirrored)
+
     if replace:
         for name in list(merged):
             vg = mesh.vertex_groups.get(name)
@@ -271,6 +316,7 @@ def auto_weight_chain(mesh_name=None, armature_name=None, bones=None, prefix="",
             "radius": radius, "falloff": falloff, "replace": replace,
             "filter_mode": filter_mode, "group_name": group_name,
             "normal_mode": normal_mode, "smooth": smooth,
+            "mirrored_groups": sorted(mirrored) if mirror else [],
             "parent_bones": sorted(parent_verts),
             "per_bone": dict(sorted(per_bone.items())[:12]),
             "armature_modifier_added": not has_mod}
@@ -308,13 +354,15 @@ class RP_OT_chain_weights(bpy.types.Operator):
     smooth: bpy.props.IntProperty(name="权重平滑", default=2, min=0, max=10,
                                   description="刷完做几次拉普拉斯平滑，0=不平滑")
     smooth_factor: bpy.props.FloatProperty(name="平滑强度", default=0.5, min=0.0, max=1.0)
+    mirror: bpy.props.BoolProperty(name="左右镜像权重", default=True,
+                                  description="刷一侧自动把权重镜像到另一侧同名骨")
 
     def execute(self, context):
         rep = auto_weight_chain(
             self.mesh_name or None, self.armature_name or None, None, self.prefix,
             self.radius, self.falloff, self.replace, self.max_influences, self.parent_share,
             self.filter_mode, self.group_name, self.normal_mode, self.normal_threshold,
-            self.smooth, self.smooth_factor)
+            self.smooth, self.smooth_factor, self.mirror)
         store(rep)
         if not rep.get("ok"):
             self.report({'ERROR'}, rep.get("error", "刷权重失败"))
@@ -333,6 +381,7 @@ def register_props():
         default="none")
     S.rp_chainw_group = bpy.props.StringProperty(name="组名", default="")
     S.rp_chainw_smooth = bpy.props.IntProperty(name="权重平滑", default=2, min=0, max=10)
+    S.rp_chainw_mirror = bpy.props.BoolProperty(name="镜像权重", default=True)
     S.rp_chainw_normal = bpy.props.EnumProperty(
         name="法线",
         items=[("off", "不看法线", ""), ("outward", "只刷外侧", ""), ("inward", "只刷内侧", "")],
@@ -340,7 +389,7 @@ def register_props():
 
 
 def unregister_props():
-    for n in ("filter", "group", "normal", "smooth"):
+    for n in ("filter", "group", "normal", "smooth", "mirror"):
         if hasattr(bpy.types.Scene, "rp_chainw_" + n):
             delattr(bpy.types.Scene, "rp_chainw_" + n)
 

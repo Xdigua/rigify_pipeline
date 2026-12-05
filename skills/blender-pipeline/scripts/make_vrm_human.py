@@ -685,8 +685,20 @@ def _apply_targets(human, spec):
                 if not path:
                     warn.append(f"找不到 {name}")
                     continue
-                ts.load_target(human, path, weight=max(0.0, min(1.0, weight)), name=name)
-                loaded += 1
+                # MPFB 会把 shape key 值夹到 1.0，>1 的强度靠叠加多张键实现
+                w = max(0.0, min(3.0, float(weight)))
+                stacks = []
+                whole = int(w)
+                frac = round(w - whole, 4)
+                for i in range(whole):
+                    stacks.append((1.0, "" if i == 0 else f"_s{i + 1}"))
+                if frac > 1e-3:
+                    stacks.append((frac, "" if whole == 0 else "_f"))
+                if not stacks:
+                    continue
+                for si, (wv, suffix) in enumerate(stacks):
+                    ts.load_target(human, path, weight=wv, name=name + suffix)
+                    loaded += 1
             except Exception as exc:
                 warn.append(f"{name}: {type(exc).__name__}")
         return {"loaded": loaded, "warnings": warn[:8]}

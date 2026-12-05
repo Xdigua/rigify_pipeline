@@ -69,7 +69,7 @@ TOOLS = {
                                            "radius", "falloff", "replace",
                                            "max_influences", "parent_share",
                                            "filter_mode", "group_name",
-                                           "normal_mode", "normal_threshold", "smooth", "smooth_factor"), "write"),
+                                           "normal_mode", "normal_threshold", "smooth", "smooth_factor", "mirror"), "write"),
     "physics_preview": ("rp.physics_preview", ("mode", "frames"), "write"),
     "physics_display": ("rp.physics_display", ("mode", "wire", "in_front"), "write"),
     "physics_audit": ("rp.physics_audit", ("armature_name",), "read"),

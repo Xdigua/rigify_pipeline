@@ -115,7 +115,9 @@ class RP_OT_make_vrm_human(bpy.types.Operator):
                 if _v is None:
                     _v = getattr(_sc, "rp_model_" + _k, 0.5)
                 values[_k] = _v
-            pairs = CAT.targets_for_values(values, female=(self.gender == 'female'))
+            pairs = CAT.targets_for_values(
+                values, female=(self.gender == 'female'),
+                strength=getattr(_sc, "rp_model_strength", 1.0))
             argv += ["--gender", self.gender,
                      "--muscle", f"{self.muscle:.3f}",
                      "--weight", f"{self.weight:.3f}",
@@ -201,6 +203,10 @@ def register_props():
                 bpy.props.FloatProperty(name=_entry["label"], default=0.5, min=0.0, max=1.0,
                                         description=_entry.get("desc", "")))
 
+    bpy.types.Scene.rp_model_strength = bpy.props.FloatProperty(
+        name="塑形强度", default=1.6, min=0.2, max=3.0,
+        description="所有局部塑形滑条的形变倍率；1.0 = MPFB 原始强度")
+
 
 def unregister_props():
     for _n in ("rp_model_mode", "rp_model_source", "rp_asset_path", "rp_model_gender",
@@ -208,6 +214,7 @@ def unregister_props():
                "rp_model_age", "rp_model_race", "rp_model_cupsize",
                "rp_model_muscle_torso", "rp_model_muscle_arm",
                "rp_model_muscle_leg", "rp_model_butt", "rp_model_bust",
+               "rp_model_strength",
                *("rp_model_" + k for k, _ in CAT.props_spec())):
         if hasattr(bpy.types.Scene, _n):
             delattr(bpy.types.Scene, _n)
