@@ -23,6 +23,9 @@ result = json.loads(bpy.context.scene["rp_last_json"])["result"]
 | `bulge_center` | `rp.bulge_center` | 定中心 | side | 写 |
 | `bulge_refresh` | `rp.bulge_refresh` | 按中心刷新 | region, side | 写 |
 | `bulge_snap` | `rp.bulge_snap` | 吸附到骨 | side | 写 |
+| `bulge_template_delete` | `rp.bulge_template_delete` | 删除塑形模板 | name | 写 |
+| `bulge_template_load` | `rp.bulge_template_load` | 应用塑形模板 | name | 写 |
+| `bulge_template_save` | `rp.bulge_template_save` | 存塑形模板 | name | 写 |
 | `chain_weights` | `rp.chain_weights` | 刷骨链权重 | mesh_name, armature_name, prefix, radius, falloff, replace, max_influences, parent_share, filter_mode, group_name, normal_mode, normal_threshold, smooth, smooth_factor, mirror | 写 |
 | `check_deform` | `rp.check_deform` | 形变体检（一个入口） | mode, step, top | 读 |
 | `clean_white_model` | `rp.clean_white_model` | 一键白模清理 | bake_shape_keys, keep_eye_parts | 写 |
@@ -68,6 +71,9 @@ result = json.loads(bpy.context.scene["rp_last_json"])["result"]
 | `rp.bulge_center` | 定中心 | 创建/重置膨胀中心手柄（在视口里拖动它来定位置） |
 | `rp.bulge_refresh` | 按中心刷新 | 按中心手柄当前位置重建权重 |
 | `rp.bulge_snap` | 吸附到骨 | 把中心手柄吸附到最近的骨（骨段中点） |
+| `rp.bulge_template_delete` | 删除塑形模板 | 删掉一个塑形模板 |
+| `rp.bulge_template_load` | 应用塑形模板 | 用模板重建手柄与膨胀修改器（会先清掉现有的中心模式修改器） |
+| `rp.bulge_template_save` | 存塑形模板 | 把当前膨胀修改器（部位/侧/强度/带宽/手柄高度）存成模板 |
 | `rp.call` | 管线工具分发（MCP 用） | 按白名单调用管线工具：tool=工具名，args_json=JSON 参数字符串 |
 | `rp.chain_weights` | 刷骨链权重 | 按顶点到骨链线段的距离自动刷权重；可按顶点组 / 选中顶点 / 法线朝向限定范围 |
 | `rp.check_deform` | 形变体检（一个入口） | 三合一只读：static=零权重/和≠1/影响骨>4；pose=六组极限姿态边长拉伸；anim=沿动画跨帧扫热点 |

@@ -22,7 +22,7 @@
 bl_info = {
     "name": "Rigify Pipeline Toolkit（管线工具箱）",
     "author": "DH_Plugin",
-    "version": (1, 12, 0),
+    "version": (1, 13, 0),
     "blender": (4, 0, 0),
     "location": "3D 视图 > 侧栏 > 管线",
     "description": "建模→绑定→体检→终检→交付 五段式管线：VRM 人形骨 / MMD 标准骨 / 控制器 / 权重迁移 / 导出防呆 / 许可 sidecar",

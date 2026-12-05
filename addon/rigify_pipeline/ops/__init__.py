@@ -31,8 +31,9 @@ from .preset_ops import CLASSES as PRESET
 from .chain import CLASSES as CHAIN
 from .chain_weights import CLASSES as CHAINW
 from .shape_mod import CLASSES as SHAPEMOD
+from .bulge_template import CLASSES as BULGETPL
 
-CLASSES = WEIGHTSTEP + FACEOPS + PREVIEW + PRESET + CHAIN + CHAINW + SHAPEMOD + BUILDRIG + MODELSRC + JOINTFIX + CORRECTIVE + CORE + PREFLIGHT + DOCTOR + JIGGLE + VIEWTOOLS + MATERIAL + PHYSICS + REGION + SMOOTH + SPINE + SYMMETRY + MMD + WHITE + PROJECT + VRM + DISPATCH
+CLASSES = WEIGHTSTEP + FACEOPS + PREVIEW + PRESET + CHAIN + CHAINW + SHAPEMOD + BULGETPL + BUILDRIG + MODELSRC + JOINTFIX + CORRECTIVE + CORE + PREFLIGHT + DOCTOR + JIGGLE + VIEWTOOLS + MATERIAL + PHYSICS + REGION + SMOOTH + SPINE + SYMMETRY + MMD + WHITE + PROJECT + VRM + DISPATCH
 
 
 def _purge_legacy():
@@ -57,7 +58,7 @@ def register():
     _purge_legacy()
     for cls in CLASSES:
         bpy.utils.register_class(cls)
-    for mod in ("viewtools", "build_rig", "vrm", "core", "weight_step", "physics", "preset_ops", "chain_weights", "chain", "shape_mod"):
+    for mod in ("viewtools", "build_rig", "vrm", "core", "weight_step", "physics", "preset_ops", "chain_weights", "chain", "shape_mod", "bulge_template"):
         try:
             mod_obj = __import__(f"{__name__}.{mod}", fromlist=["register_props"])
             mod_obj.register_props()

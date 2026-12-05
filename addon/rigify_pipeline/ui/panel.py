@@ -223,6 +223,13 @@ class RP_PT_body(bpy.types.Panel):
             op2 = r.operator("rp.limb_bulge", text="× 移除")
             op2.region = sc.rp_bulge_region
             op2.mode = "remove"
+            r = box.row(align=True)
+            r.prop(sc, "rp_bulge_template", text="模板")
+            t1 = r.operator("rp.bulge_template_load", text="套用")
+            t1.name = sc.rp_bulge_template
+            t2 = r.operator("rp.bulge_template_save", text="存")
+            t2.name = sc.rp_bulge_template
+            r.operator("rp.bulge_template_delete", text="", icon='TRASH').name = sc.rp_bulge_template
 
         _safe(_preset, col.box(), "体型/预设")
         _safe(_base, col.box(), "体型/基础")
