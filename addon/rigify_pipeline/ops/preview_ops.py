@@ -1,0 +1,195 @@
+# -*- coding: utf-8 -*-
+"""ops/preview_ops.py —— 刚体 / 关节的批量显示与导出前自检。
+
+* ``rp.physics_display``：一键把所有刚体、关节切成线框 + 前置显示，再点一次隐藏
+* ``rp.physics_audit``  ：导出前自检（物理骨没刚体、悬空约束、零尺寸、组掩码冲突…）
+
+这两个都只改**显示**与**只读检查**，不动物理数据本身。
+"""
+
+import bpy
+
+from .base import store
+
+MMD_BODY = 'RIGID_BODY'
+MMD_JOINT = 'JOINT'
+MMD_ROOT = 'ROOT'
+
+
+def _mmd_objects(kind, root=None):
+    out = []
+    for o in bpy.data.objects:
+        if getattr(o, "mmd_type", None) != kind:
+            continue
+        if root is not None:
+            p = o
+            ok = False
+            while p is not None:
+                if p == root:
+                    ok = True
+                    break
+                p = p.parent
+            if not ok:
+                continue
+        out.append(o)
+    return out
+
+
+def find_root(obj):
+    p = obj
+    while p is not None:
+        if getattr(p, "mmd_type", None) == MMD_ROOT:
+            return p
+        p = p.parent
+    return None
+
+
+def display_bodies(mode="toggle", wire=True, in_front=True, hide=False):
+    """mode: show / hide / toggle。返回实际处理的对象数。"""
+    bodies = _mmd_objects(MMD_BODY) + _mmd_objects(MMD_JOINT)
+    if not bodies:
+        return {"ok": False, "error": "场景里没有刚体/关节"}
+
+    if mode == "toggle":
+        any_visible = any(not o.hide_get() for o in bodies)
+        hide = any_visible
+
+    n = 0
+    for o in bodies:
+        o.hide_set(bool(hide))
+        if not hide:
+            if wire:
+                o.display_type = 'WIRE'
+            o.show_in_front = bool(in_front)
+            o.show_name = False
+        n += 1
+    return {"ok": True, "mode": ("hide" if hide else "show"), "objects": n,
+            "wire": bool(wire), "in_front": bool(in_front)}
+
+
+# ---------------------------------------------------------------- 自检
+def audit_physics(armature_name=None):
+    """导出前自检：返回 {ok, rows:[{name, ok, tip}], counts:{...}}。"""
+    rows = []
+
+    arm = bpy.data.objects.get(armature_name) if armature_name else None
+    if arm is None:
+        arm = next((o for o in bpy.context.scene.objects if o.type == 'ARMATURE'), None)
+
+    roots = _mmd_objects(MMD_ROOT)
+    rows.append({"name": "MMD 模型根",
+                 "ok": len(roots) <= 1,
+                 "tip": "没有根（加刚体时会自动建）" if not roots else
+                        (f"有 {len(roots)} 个根，只应有 1 个" if len(roots) > 1 else "1 个")})
+
+    bodies = _mmd_objects(MMD_BODY)
+    joints = _mmd_objects(MMD_JOINT)
+    rows.append({"name": "刚体数量", "ok": True, "tip": f"{len(bodies)} 个"})
+    rows.append({"name": "关节数量", "ok": True, "tip": f"{len(joints)} 个"})
+
+    # 1) 刚体绑的骨是否还在
+    if arm is not None:
+        bones = {b.name for b in arm.data.bones}
+        lost = [o.name for o in bodies if str(o.mmd_rigid.bone) not in bones]
+        rows.append({"name": "刚体绑定的骨", "ok": not lost,
+                     "tip": "全部有效" if not lost else f"{len(lost)} 个刚体绑的骨已不存在：{lost[:3]}"})
+    else:
+        rows.append({"name": "刚体绑定的骨", "ok": False, "tip": "场景里没有骨架"})
+
+    # 2) 物理骨是否都有刚体
+    if arm is not None:
+        phys_bones = [pb.name for pb in arm.pose.bones
+                      if any(c.type == 'COPY_TRANSFORMS' for c in pb.constraints)]
+        covered = {str(o.mmd_rigid.bone) for o in bodies}
+        missing = [b for b in phys_bones if b not in covered]
+        rows.append({"name": "物理骨的刚体覆盖", "ok": not missing,
+                     "tip": "无物理骨" if not phys_bones else
+                            ("全覆盖" if not missing else f"{len(missing)} 根骨有物理没刚体：{missing[:3]}")})
+
+    # 3) 零尺寸 / 未设尺寸
+    zero = [o.name for o in bodies if max(abs(v) for v in o.mmd_rigid.size) < 1e-4]
+    rows.append({"name": "刚体尺寸", "ok": not zero,
+                 "tip": "全部已设" if not zero else f"{len(zero)} 个尺寸为 0：{zero[:3]}"})
+
+    # 4) 悬空约束（目标丢失）
+    dangling = []
+    for o in bpy.data.objects:
+        rbc = getattr(o, "rigid_body_constraint", None)
+        if rbc is None:
+            continue
+        if getattr(rbc, "object1", None) is None or getattr(rbc, "object2", None) is None:
+            dangling.append(o.name)
+    rows.append({"name": "悬空约束", "ok": not dangling,
+                 "tip": "无" if not dangling else f"{len(dangling)} 个约束目标丢失：{dangling[:3]}"})
+
+    # 5) 关节是否连着两块存在的刚体
+    bad_joints = []
+    for j in joints:
+        jt = getattr(j, "mmd_joint", None)
+        if jt is None:
+            continue
+        rb_a = getattr(jt, "rigid_bodies", None)
+        if rb_a is not None and hasattr(rb_a, "__len__") and len(rb_a) >= 2:
+            names = [getattr(x, "name", None) for x in rb_a]
+            if any(n not in bpy.data.objects for n in names):
+                bad_joints.append(j.name)
+    rows.append({"name": "关节连接", "ok": not bad_joints,
+                 "tip": "全部有效" if not bad_joints else f"{len(bad_joints)} 个关节引用已删除的刚体"})
+
+    # 6) 碰撞组掩码自洽：同组且掩码未屏蔽 → 会互相碰撞（多数情况是想要，仅提示）
+    groups = {}
+    for o in bodies:
+        groups.setdefault(o.mmd_rigid.collision_group_number, 0)
+        groups[o.mmd_rigid.collision_group_number] += 1
+    same_group = [g for g, n in groups.items() if n > 1]
+    rows.append({"name": "碰撞组分布", "ok": True,
+                 "tip": ("只有一组" if not same_group else
+                         f"组 {same_group[:4]} 内有多个刚体（同组默认互撞）")})
+
+    fails = [r for r in rows if not r["ok"]]
+    return {"ok": not fails, "rows": rows, "fails": len(fails),
+            "counts": {"bodies": len(bodies), "joints": len(joints), "roots": len(roots)}}
+
+
+class RP_OT_physics_display(bpy.types.Operator):
+    bl_idname = "rp.physics_display"
+    bl_label = "刚体批量显示"
+    bl_description = "把所有刚体/关节切成线框并前置显示；再点一次隐藏（只改显示，不动物理数据）"
+    bl_options = {'REGISTER', 'UNDO'}
+
+    mode: bpy.props.EnumProperty(
+        name="模式", items=[("toggle", "切换", ""), ("show", "显示", ""), ("hide", "隐藏", "")],
+        default="toggle")
+    wire: bpy.props.BoolProperty(name="线框", default=True)
+    in_front: bpy.props.BoolProperty(name="前置显示", default=True)
+
+    def execute(self, context):
+        rep = display_bodies(self.mode, self.wire, self.in_front)
+        store(rep)
+        if not rep.get("ok"):
+            self.report({'WARNING'}, rep.get("error", ""))
+            return {'CANCELLED'}
+        self.report({'INFO'}, f"{'隐藏' if rep['mode'] == 'hide' else '显示'} {rep['objects']} 个刚体/关节")
+        return {'FINISHED'}
+
+
+class RP_OT_physics_audit(bpy.types.Operator):
+    bl_idname = "rp.physics_audit"
+    bl_label = "物理自检"
+    bl_description = "导出前自检：物理骨没刚体 / 悬空约束 / 零尺寸 / 关节失效 / 碰撞组分布"
+    bl_options = {'REGISTER'}
+
+    armature_name: bpy.props.StringProperty(name="骨架名", default="")
+
+    def execute(self, context):
+        rep = audit_physics(self.armature_name or None)
+        store(rep)
+        for r in rep["rows"]:
+            if not r["ok"]:
+                self.report({'ERROR'}, f"{r['name']}：{r['tip']}")
+        if rep["ok"]:
+            self.report({'INFO'}, f"物理自检通过（刚体 {rep['counts']['bodies']} / 关节 {rep['counts']['joints']}）")
+        return {'FINISHED'}
+
+
+CLASSES = (RP_OT_physics_display, RP_OT_physics_audit)

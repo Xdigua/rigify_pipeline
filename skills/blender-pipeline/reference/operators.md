@@ -30,12 +30,18 @@ result = json.loads(bpy.context.scene["rp_last_json"])["result"]
 | `init_project` | `rp.init_project` | 初始化动作工程（四段目录 + LFS） | root, dry_run | 写 |
 | `inspect_scene` | `rp.inspect_scene` | 场景体检 | — | 读 |
 | `limb_corrective` | `rp.limb_corrective` | 肩/肘/膝校正形变（建键） | mesh_name, inflate | 写 |
+| `make_bone_chain` | `rp.make_bone_chain` | 建骨链（头发/裙摆） | segments, length_factor, direction, custom_vec, prefix, add_physics, mass, angular_damping, size, group, clear_physics, armature_name | 写 |
 | `make_mmd_model` | `rp.make_mmd_model` | 转 MMD 标准骨 | armature_name | 写 |
 | `make_vrm_human` | `rp.make_vrm_human` | 生成人体 | mode, source, gender, muscle, weight, height, age, race, cupsize, muscle_torso, muscle_arm, muscle_leg, butt, bust, asset_path, asset_object | 写 |
 | `mark_hotspots` | `rp.mark_hotspots` | 标出权重热点 | action, csv_path, mesh_name | 写 |
 | `model_sources` | `rp.model_sources` | 列出模型来源 | — | 读 |
 | `pack_and_clean` | `rp.pack_and_clean` | 打包贴图并清理 | — | 写 |
+| `physics_audit` | `rp.physics_audit` | 物理自检 | armature_name | 读 |
+| `physics_display` | `rp.physics_display` | 刚体批量显示 | mode, wire, in_front | 写 |
 | `preflight` | `rp.preflight` | 终检 | refresh | 读 |
+| `preset_delete` | `rp.preset_delete` | 删除体型预设 | name | 写 |
+| `preset_load` | `rp.preset_load` | 载入体型预设 | name | 写 |
+| `preset_save` | `rp.preset_save` | 保存体型预设 | name | 写 |
 | `quick_fix_weights` | `rp.quick_fix_weights` | 一键修权重（8 步链） | — | 写 |
 | `split_materials` | `rp.split_materials` | 按区域拆材质（face/body/hand） | mesh_name, head_z, hand_x | 写 |
 | `stress_pose` | `rp.stress_pose` | 极限姿态压力测试 | — | 读 |
@@ -64,12 +70,18 @@ result = json.loads(bpy.context.scene["rp_last_json"])["result"]
 | `rp.init_project` | 初始化动作工程（四段目录 + LFS） | 创建 01_source/02_assets/03_work/04_export/05_docs，先写 LFS 规则再 git init |
 | `rp.inspect_scene` | 场景体检 | 只读：统计场景里的网格/骨架/三角面/贴图缺失/骨骼与权重概况 |
 | `rp.limb_corrective` | 肩/肘/膝校正形变（建键） | 给肘（LowerArm）与膝（LowerLeg）建「补肉」校正形态键，消掉弯 120° 时内侧的压塌；用「按姿势写值」把当前角度写进去 |
+| `rp.make_bone_chain` | 建骨链（头发/裙摆） | 从选中骨尾部继续长出新骨（可多节），可选一键挂刚体+关节；方向可选沿原骨 / 竖直向下 / 自定义 |
 | `rp.make_mmd_model` | 转 MMD 标准骨 | 把 VRM 骨架改名成 MMD 标准骨（日文）、补 全ての親/センター 与腿部 IK、删掉控制器骨（只转骨，不导出；导出请用 Blender 自带 File > Export） |
 | `rp.make_vrm_human` | 生成人体 | 两档：①只建模型（干净网格，不建骨架/不做 VRM）②模型 + VRM 骨架（52 骨、迁权重、映射人形骨） |
 | `rp.mark_hotspots` | 标出权重热点 | 按 docs/checks/weights_hotspots.csv 在对应顶点建红球（名字带顶点号），便于手刷 |
 | `rp.model_sources` | 列出模型来源 | 只读：MPFB 是否可用 / 场景里的网格 / 本机资产库里的 .blend 清单 |
 | `rp.pack_and_clean` | 打包贴图并清理 | pack_all + 孤立数据清理；导出前跑一次，避免丢图 |
+| `rp.physics_audit` | 物理自检 | 导出前自检：物理骨没刚体 / 悬空约束 / 零尺寸 / 关节失效 / 碰撞组分布 |
+| `rp.physics_display` | 刚体批量显示 | 把所有刚体/关节切成线框并前置显示；再点一次隐藏（只改显示，不动物理数据） |
 | `rp.preflight` | 终检 | 只读：骨架/缩放/材质槽/数据贴图色彩空间/缺失贴图/控制器连通 + 工具箱预检（refresh=True 强制重算缓存） |
+| `rp.preset_delete` | 删除体型预设 | 删掉磁盘上的这个预设文件 |
+| `rp.preset_load` | 载入体型预设 | 把预设里的所有滑条写回当前场景 |
+| `rp.preset_save` | 保存体型预设 | 把当前所有体型 / 捏脸滑条存成一个 JSON 预设 |
 | `rp.quick_fix_weights` | 一键修权重（8 步链） | 削越界→指甲→拇指→胯平衡→圆柱化→躯干平滑→关节环切→镜像；幂等可反复跑 |
 | `rp.split_materials` | 按区域拆材质（face/body/hand） | 把人体网格按坐标拆成三个材质槽并填 MMD 字段；VRM/PMX 都不再是白模 |
 | `rp.stress_pose` | 极限姿态压力测试 | 只读（会临时摆姿并还原）：六组极限姿态下的边长拉伸上限，>1.45 判失败 |

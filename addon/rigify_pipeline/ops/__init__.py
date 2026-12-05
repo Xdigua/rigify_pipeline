@@ -3,7 +3,7 @@
 
 import bpy
 
-from . import base, weight_step, face_ops, build_rig, model_sources, jointfix, corrective, core, dispatch, doctor, preflight_op, jiggle, material, mmd, physics, project, region, smooth, spine, symmetry, viewtools, vrm, white_model  # noqa: F401
+from . import base, weight_step, face_ops, preview_ops, preset_ops, chain, build_rig, model_sources, jointfix, corrective, core, dispatch, doctor, preflight_op, jiggle, material, mmd, physics, project, region, smooth, spine, symmetry, viewtools, vrm, white_model  # noqa: F401
 from .jiggle import CLASSES as JIGGLE
 from .material import CLASSES as MATERIAL
 from .physics import CLASSES as PHYSICS
@@ -26,8 +26,11 @@ from .vrm import CLASSES as VRM
 from .weight_step import CLASSES as WEIGHTSTEP
 from .face_ops import CLASSES as FACEOPS
 from .white_model import CLASSES as WHITE
+from .preview_ops import CLASSES as PREVIEW
+from .preset_ops import CLASSES as PRESET
+from .chain import CLASSES as CHAIN
 
-CLASSES = WEIGHTSTEP + FACEOPS + BUILDRIG + MODELSRC + JOINTFIX + CORRECTIVE + CORE + PREFLIGHT + DOCTOR + JIGGLE + VIEWTOOLS + MATERIAL + PHYSICS + REGION + SMOOTH + SPINE + SYMMETRY + MMD + WHITE + PROJECT + VRM + DISPATCH
+CLASSES = WEIGHTSTEP + FACEOPS + PREVIEW + PRESET + CHAIN + BUILDRIG + MODELSRC + JOINTFIX + CORRECTIVE + CORE + PREFLIGHT + DOCTOR + JIGGLE + VIEWTOOLS + MATERIAL + PHYSICS + REGION + SMOOTH + SPINE + SYMMETRY + MMD + WHITE + PROJECT + VRM + DISPATCH
 
 
 def _purge_legacy():
@@ -52,7 +55,7 @@ def register():
     _purge_legacy()
     for cls in CLASSES:
         bpy.utils.register_class(cls)
-    for mod in ("viewtools", "build_rig", "vrm", "core", "weight_step", "physics"):
+    for mod in ("viewtools", "build_rig", "vrm", "core", "weight_step", "physics", "preset_ops"):
         try:
             mod_obj = __import__(f"{__name__}.{mod}", fromlist=["register_props"])
             mod_obj.register_props()
@@ -61,7 +64,7 @@ def register():
 
 
 def unregister():
-    for mod in ("core", "vrm", "build_rig", "viewtools", "physics"):
+    for mod in ("core", "vrm", "build_rig", "viewtools", "physics", "preset_ops"):
         try:
             mod_obj = __import__(f"{__name__}.{mod}", fromlist=["unregister_props"])
             mod_obj.unregister_props()

@@ -58,6 +58,16 @@ TOOLS = {
                                                   "armature_name", "collection", "clear_existing"), "write"),
     "init_project": ("rp.init_project", ("root", "dry_run"), "write"),
 
+    "make_bone_chain": ("rp.make_bone_chain", ("segments", "length_factor", "direction",
+                                               "custom_vec", "prefix", "add_physics", "mass",
+                                               "angular_damping", "size", "group",
+                                               "clear_physics", "armature_name"), "write"),
+    "physics_display": ("rp.physics_display", ("mode", "wire", "in_front"), "write"),
+    "physics_audit": ("rp.physics_audit", ("armature_name",), "read"),
+    "preset_save": ("rp.preset_save", ("name",), "write"),
+    "preset_load": ("rp.preset_load", ("name",), "write"),
+    "preset_delete": ("rp.preset_delete", ("name",), "write"),
+
     "pack_and_clean": ("rp.pack_and_clean", (), "write"),
 
 }

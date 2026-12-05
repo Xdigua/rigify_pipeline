@@ -142,6 +142,14 @@ class RP_PT_body(bpy.types.Panel):
         female = sc.rp_model_gender == "female"
         col = self.layout.column(align=True)
 
+        def _preset(box):
+            row = box.row(align=True)
+            row.prop(sc, "rp_preset_name", text="名")
+            row.operator("rp.preset_save", text="存", icon='FILE_TICK')
+            row = box.row(align=True)
+            op = row.operator("rp.preset_load", text="载入预设", icon='IMPORT')
+            row.operator("rp.preset_delete", text="", icon='TRASH')
+
         def _base(box):
             box.prop(sc, "rp_model_gender", text="性别")
             if female:
@@ -154,6 +162,7 @@ class RP_PT_body(bpy.types.Panel):
             r2.prop(sc, "rp_model_age", text="年龄", slider=True)
             box.prop(sc, "rp_model_race", text="人种")
 
+        _safe(_preset, col.box(), "体型/预设")
         _safe(_base, col.box(), "体型/基础")
 
         drawn = set()
@@ -268,6 +277,13 @@ class RP_PT_rig(bpy.types.Panel):
                 col = act.users_collection[0] if act.users_collection else None
                 col_name = col.name if col else ""
             op.collection = col_name
+            r5 = box.row(align=True)
+            r5.operator("rp.physics_display", text="刚体线框", icon='HIDE_OFF')
+            r5.operator("rp.physics_audit", text="物理自检", icon='CHECKMARK')
+            btn = box.operator("rp.make_bone_chain", text="★ 建骨链（头发/裙摆）", icon='BONE_DATA')
+            btn.segments = 4
+            btn.direction = 'inherit'
+            btn.add_physics = True
 
         _safe(_rig, col.box(), "绑定/骨架")
         _safe(_display, col.box(), "绑定/显示")
@@ -333,10 +349,13 @@ class RP_PT_preflight(bpy.types.Panel):
     bl_category = CATEGORY
 
     def draw(self, context):
-        row = self.layout.box().row(align=True)
+        col = self.layout.column(align=True)
+        row = col.box().row(align=True)
         row.operator("rp.preflight", text="★ 跑终检", icon='CHECKMARK')
         op = row.operator("rp.preflight", text="", icon='FILE_REFRESH')
         op.refresh = True
+        row2 = col.box().row(align=True)
+        row2.operator("rp.physics_audit", text="★ 物理自检", icon='PHYSICS')
 
 
 CLASSES = (RP_PT_main, RP_PT_model, RP_PT_body, RP_PT_face, RP_PT_rig,
