@@ -117,7 +117,8 @@ class RP_OT_make_vrm_human(bpy.types.Operator):
                 values[_k] = _v
             pairs = CAT.targets_for_values(
                 values, female=(self.gender == 'female'),
-                strength=getattr(_sc, "rp_model_strength", 1.0))
+                strength=getattr(_sc, "rp_model_strength", 1.0),
+                boosts=CAT.boosts_from_scene(_sc))
             argv += ["--gender", self.gender,
                      "--muscle", f"{self.muscle:.3f}",
                      "--weight", f"{self.weight:.3f}",
@@ -204,8 +205,12 @@ def register_props():
                                         description=_entry.get("desc", "")))
 
     bpy.types.Scene.rp_model_strength = bpy.props.FloatProperty(
-        name="塑形强度", default=1.6, min=0.2, max=3.0,
+        name="塑形强度", default=1.6, min=0.2, max=6.0,
         description="所有局部塑形滑条的形变倍率；1.0 = MPFB 原始强度")
+    for _g, _p in CAT.BOOST_PROP.items():
+        setattr(bpy.types.Scene, _p, bpy.props.FloatProperty(
+            name=_g, default=1.0, min=1.0, max=6.0,
+            description=f"{_g}部位的额外倍率（只加强这一块）"))
 
 
 def unregister_props():
@@ -215,6 +220,7 @@ def unregister_props():
                "rp_model_muscle_torso", "rp_model_muscle_arm",
                "rp_model_muscle_leg", "rp_model_butt", "rp_model_bust",
                "rp_model_strength",
+               *CAT.BOOST_PROP.values(),
                *("rp_model_" + k for k, _ in CAT.props_spec())):
         if hasattr(bpy.types.Scene, _n):
             delattr(bpy.types.Scene, _n)

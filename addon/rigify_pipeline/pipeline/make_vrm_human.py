@@ -686,7 +686,7 @@ def _apply_targets(human, spec):
                     warn.append(f"找不到 {name}")
                     continue
                 # MPFB 会把 shape key 值夹到 1.0，>1 的强度靠叠加多张键实现
-                w = max(0.0, min(3.0, float(weight)))
+                w = max(0.0, min(6.0, float(weight)))
                 stacks = []
                 whole = int(w)
                 frac = round(w - whole, 4)

@@ -172,14 +172,18 @@ _RAW = [
      ["r-upperleg-fat-decr", "r-lowerleg-fat-decr"]),
     ("leg_width_L", "左腿粗细", "腿", False,
      ["l-upperleg-scale-horiz-incr", "l-lowerleg-scale-horiz-incr",
-      "measure-thigh-circ-incr", "measure-calf-circ-incr"],
+      "measure-thigh-circ-incr", "measure-calf-circ-incr",
+      "l-upperleg-scale-depth-incr", "l-lowerleg-scale-depth-incr", "measure-knee-circ-incr"],
      ["l-upperleg-scale-horiz-decr", "l-lowerleg-scale-horiz-decr",
-      "measure-thigh-circ-decr", "measure-calf-circ-decr"]),
+      "measure-thigh-circ-decr", "measure-calf-circ-decr",
+      "l-upperleg-scale-depth-decr", "l-lowerleg-scale-depth-decr", "measure-knee-circ-decr"]),
     ("leg_width_R", "右腿粗细", "腿", False,
      ["r-upperleg-scale-horiz-incr", "r-lowerleg-scale-horiz-incr",
-      "measure-thigh-circ-incr", "measure-calf-circ-incr"],
+      "measure-thigh-circ-incr", "measure-calf-circ-incr",
+      "r-upperleg-scale-depth-incr", "r-lowerleg-scale-depth-incr", "measure-knee-circ-incr"],
      ["r-upperleg-scale-horiz-decr", "r-lowerleg-scale-horiz-decr",
-      "measure-thigh-circ-decr", "measure-calf-circ-decr"]),
+      "measure-thigh-circ-decr", "measure-calf-circ-decr",
+      "r-upperleg-scale-depth-decr", "r-lowerleg-scale-depth-decr", "measure-knee-circ-decr"]),
     ("leg_shape_L", "左腿型(O↔X)", "腿", False,
      ["l-leg-valgus-incr"], ["l-leg-valgus-decr"]),
     ("leg_shape_R", "右腿型(O↔X)", "腿", False,
@@ -409,7 +413,22 @@ def targets_for_value(entry, value):
     return [(n, weight) for n in names]
 
 
-def targets_for_values(values, female=True, strength=1.0):
+BOOST_PROP = {
+    "躯干": "rp_boost_torso", "腹部": "rp_boost_belly", "臀髋": "rp_boost_hip",
+    "胸部": "rp_boost_bust", "手臂": "rp_boost_arm", "腿": "rp_boost_leg",
+    "手": "rp_boost_hand", "脚": "rp_boost_foot",
+}
+
+
+def boosts_from_scene(scene):
+    out = {}
+    for group, prop in BOOST_PROP.items():
+        if hasattr(scene, prop):
+            out[group] = float(getattr(scene, prop))
+    return out
+
+
+def targets_for_values(values, female=True, strength=1.0, boosts=None):
     """{key: value} → 全部 (target, weight)；同名去重取最大权重。
 
     ``strength`` 是全局倍率（默认 1.0）：MPFB 的 target 是线性偏移，
@@ -421,8 +440,18 @@ def targets_for_values(values, female=True, strength=1.0):
             continue
         for name, w in targets_for_value(e, values.get(e["key"], NEUTRAL)):
             merged[name] = max(merged.get(name, 0.0), w)
-    k = max(0.1, min(3.0, float(strength)))
-    return sorted((n, round(min(3.0, w * k), 3)) for n, w in merged.items())
+    k = max(0.1, min(6.0, float(strength)))
+    boosts = boosts or {}
+    # 部位倍率：同一条 target 可能来自不同组，取最大倍率
+    per_target = {}
+    for e in all_entries():
+        if e["female_only"] and not female:
+            continue
+        b = max(1.0, min(6.0, float(boosts.get(e["group"], 1.0))))
+        for name, _w in targets_for_value(e, values.get(e["key"], NEUTRAL)):
+            per_target[name] = max(per_target.get(name, 1.0), b)
+    return sorted((n, round(min(6.0, w * k * per_target.get(n, 1.0)), 3))
+                  for n, w in merged.items())
 
 
 def props_spec():
