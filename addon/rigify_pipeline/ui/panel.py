@@ -187,16 +187,18 @@ class RP_PT_body(bpy.types.Panel):
             r.prop(sc, "rp_boost_foot", text="脚")
 
         def _bulge(box):
-            box.label(text="膨胀修改器（不改 target，随时可移除）")
+            box.label(text="膨胀 / 紧缩修改器（不改 target，可移除）")
             r = box.row(align=True)
             r.prop(sc, "rp_bulge_region", text="")
-            r.prop(sc, "rp_bulge_amount", text="膨胀", slider=True)
+            r.prop(sc, "rp_bulge_focus", text="")
+            box.prop(sc, "rp_bulge_amount", text="强度（负=紧缩）", slider=True)
             r = box.row(align=True)
             r.prop(sc, "rp_bulge_round", text="球化", slider=True)
             r.prop(sc, "rp_bulge_smooth", text="平滑")
             r = box.row(align=True)
-            op = r.operator("rp.limb_bulge", text="＋ 加膨胀")
+            op = r.operator("rp.limb_bulge", text="＋ 应用")
             op.region = sc.rp_bulge_region
+            op.focus = sc.rp_bulge_focus
             op.amount = sc.rp_bulge_amount
             op.roundness = sc.rp_bulge_round
             op.smooth_iter = sc.rp_bulge_smooth

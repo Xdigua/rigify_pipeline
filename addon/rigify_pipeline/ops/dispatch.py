@@ -70,7 +70,7 @@ TOOLS = {
                                            "max_influences", "parent_share",
                                            "filter_mode", "group_name",
                                            "normal_mode", "normal_threshold", "smooth", "smooth_factor", "mirror"), "write"),
-    "limb_bulge": ("rp.limb_bulge", ("mesh_name", "region", "amount", "roundness",
+    "limb_bulge": ("rp.limb_bulge", ("mesh_name", "region", "focus", "amount", "roundness",
                                      "smooth_iter", "smooth_factor", "mode"), "write"),
     "physics_preview": ("rp.physics_preview", ("mode", "frames"), "write"),
     "physics_display": ("rp.physics_display", ("mode", "wire", "in_front"), "write"),

@@ -30,7 +30,7 @@ result = json.loads(bpy.context.scene["rp_last_json"])["result"]
 | `focus_bones` | `rp.focus_bones` | 只显示控制骨 / 变形骨 | show, armature_name | 写 |
 | `init_project` | `rp.init_project` | 初始化动作工程（四段目录 + LFS） | root, dry_run | 写 |
 | `inspect_scene` | `rp.inspect_scene` | 场景体检 | — | 读 |
-| `limb_bulge` | `rp.limb_bulge` | 膨胀修改器 | mesh_name, region, amount, roundness, smooth_iter, smooth_factor, mode | 写 |
+| `limb_bulge` | `rp.limb_bulge` | 膨胀/紧缩修改器 | mesh_name, region, focus, amount, roundness, smooth_iter, smooth_factor, mode | 写 |
 | `limb_corrective` | `rp.limb_corrective` | 肩/肘/膝校正形变（建键） | mesh_name, inflate | 写 |
 | `make_bone_chain` | `rp.make_bone_chain` | 建骨链（头发/裙摆） | segments, length_factor, direction, custom_vec, prefix, add_physics, mass, angular_damping, size, group, clear_physics, joint_stiffness, joint_taper, mirror, armature_name | 写 |
 | `make_mmd_model` | `rp.make_mmd_model` | 转 MMD 标准骨 | armature_name | 写 |
@@ -73,7 +73,7 @@ result = json.loads(bpy.context.scene["rp_last_json"])["result"]
 | `rp.focus_bones` | 只显示控制骨 / 变形骨 | 一键切换显示层：摆姿势看控制杆、刷权重看变形骨；顺手开启骨架前置显示 |
 | `rp.init_project` | 初始化动作工程（四段目录 + LFS） | 创建 01_source/02_assets/03_work/04_export/05_docs，先写 LFS 规则再 git init |
 | `rp.inspect_scene` | 场景体检 | 只读：统计场景里的网格/骨架/三角面/贴图缺失/骨骼与权重概况 |
-| `rp.limb_bulge` | 膨胀修改器 | 给腿/臂加参数化膨胀（修改器），不动 target 链；可随时移除 |
+| `rp.limb_bulge` | 膨胀/紧缩修改器 | 腿/臂/躯干 参数化膨胀或紧缩（修改器），不动 target 链，可随时移除 |
 | `rp.limb_corrective` | 肩/肘/膝校正形变（建键） | 给肘（LowerArm）与膝（LowerLeg）建「补肉」校正形态键，消掉弯 120° 时内侧的压塌；用「按姿势写值」把当前角度写进去 |
 | `rp.make_bone_chain` | 建骨链（头发/裙摆） | 从选中骨尾部继续长出新骨（可多节），可选一键挂刚体+关节；方向可选沿原骨 / 竖直向下 / 自定义 |
 | `rp.make_mmd_model` | 转 MMD 标准骨 | 把 VRM 骨架改名成 MMD 标准骨（日文）、补 全ての親/センター 与腿部 IK、删掉控制器骨（只转骨，不导出；导出请用 Blender 自带 File > Export） |
