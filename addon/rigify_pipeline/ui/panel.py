@@ -196,12 +196,24 @@ class RP_PT_body(bpy.types.Panel):
             r.prop(sc, "rp_bulge_round", text="球化", slider=True)
             r.prop(sc, "rp_bulge_smooth", text="平滑")
             r = box.row(align=True)
+            box.prop(sc, "rp_bulge_use_center", text="用中心手柄（可拖动）")
+            if sc.rp_bulge_use_center:
+                r = box.row(align=True)
+                r.prop(sc, "rp_bulge_band", text="带宽", slider=True)
+                r.prop(sc, "rp_bulge_follow", text="跟随")
+                r = box.row(align=True)
+                r.operator("rp.bulge_center", text="⊕ 定中心")
+                op3 = r.operator("rp.bulge_refresh", text="↻ 按中心刷新")
+                op3.region = sc.rp_bulge_region
+            r = box.row(align=True)
             op = r.operator("rp.limb_bulge", text="＋ 应用")
             op.region = sc.rp_bulge_region
             op.focus = sc.rp_bulge_focus
             op.amount = sc.rp_bulge_amount
             op.roundness = sc.rp_bulge_round
             op.smooth_iter = sc.rp_bulge_smooth
+            op.use_center = sc.rp_bulge_use_center
+            op.band = sc.rp_bulge_band
             op.mode = "add"
             op2 = r.operator("rp.limb_bulge", text="× 移除")
             op2.region = sc.rp_bulge_region
