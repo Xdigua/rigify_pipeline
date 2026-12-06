@@ -1,0 +1,253 @@
+# -*- coding: utf-8 -*-
+"""make_github_upload.py —— 生成"干净版"GitHub 上传目录（不含第三方体积包）。
+
+用法：
+    python make_github_upload.py               # 生成 dist/github-upload/
+    python make_github_upload.py --zip         # 顺便打成 dist/github-upload.zip
+
+产物结构：
+    README.md / LICENSE / CHANGELOG.md / INSTALL.md / .gitignore / .gitattributes
+    addon/rigify_pipeline/        插件源码（无 __pycache__）
+    addon/dist/rigify_pipeline-*.zip   可直接安装
+    docs/                          中文文档
+    skills/blender-pipeline/       Skill（SKILL.md + reference）
+    tools/blender_pipeline/        构建 / 校验脚本
+"""
+import pathlib
+import shutil
+import sys
+import zipfile
+
+ROOT = pathlib.Path(r"E:\DH_Plugin")
+OUT = ROOT / "blender_addon" / "dist" / "github-upload"
+ADDON = ROOT / "blender_addon" / "rigify_pipeline"
+DIST = ROOT / "blender_addon" / "dist"
+DOCS = ROOT / "docs"
+SKILL = ROOT / "blender-skills" / "local" / "blender-pipeline"
+TOOLS = ROOT / "tools" / "blender_pipeline"
+
+IGNORE = shutil.ignore_patterns("__pycache__", "*.pyc", ".git", "*.blend1", "*.blend2", "*.log", "Thumbs.db")
+
+
+def version():
+    import re
+    s = (ADDON / "__init__.py").read_text(encoding="utf-8")
+    m = re.search(r'"version"\s*:\s*\((\d+),\s*(\d+),\s*(\d+)\)', s)
+    return ".".join(m.groups()) if m else "unknown"
+
+
+def copy_dir(src, dst):
+    if dst.exists():
+        shutil.rmtree(dst)
+    shutil.copytree(src, dst, ignore=IGNORE)
+
+
+README = """# rigify_pipeline · Blender 人物管线工具箱
+
+把「建人物 → 调体型 → 绑骨架 → 修权重 → 做动作 → 体检导出」收成一套 Blender 插件算子（`rp.*`），
+配套 MCP 工具表、命令行脚本与中文文档。
+
+- **插件版本**：{ver}
+- **Blender**：5.2+（Python 3.13）
+- **许可**：GPL-3.0-or-later
+- **面板**：`视图3D ▸ 侧栏（N）▸ 管线`
+
+## 主要能力
+
+| 模块 | 说明 |
+|---|---|
+| 建模 | MPFB 现场生成（性别 / 年龄 / 肌肉 / 体重 / 身高）、资产库导入、或直接用场景网格 |
+| 体型 | 51 个滑条（躯干 / 腹 / 臀髋 / 胸 / 臂 / 腿 / 手 / 脚），手臂腿手脚可左右分开 |
+| 捏脸 | 47 个滑条（头颈 / 额 / 眼 / 鼻 / 嘴 / 下巴 / 颊 / 耳 / 眉）|
+| 塑形 | 膨胀/紧缩修改器 + 可拖拽手柄 + 4 个塑形模板 |
+| 绑定 | 一键「模型 → 骨架 → 控制 → 检查」流程；补 65 变形骨、归正、预弯、扭转骨、IK 控制层、贴地 |
+| 权重 | 11 步权重链 + 单步微调；骨链自动刷权重 |
+| 动作 | **世界空间烘焙**（`rp.retarget_bake`）：把任意源骨架的动作烘到本骨架，与骨轴/滚转约定无关；**重定向体检**（`rp.retarget_check`）|
+| 物理 | MMD 刚体 + 手感预设 + 关节刚度 + 逐节软化 + 模拟/烘焙/清缓存 |
+| 体检 | 静态 / 摆姿 / 动画三种形变体检；权重体检；物理自检 |
+
+## 安装
+
+1. 装插件（二选一）
+   - 直接装包：Blender ▸ 偏好设置 ▸ 插件 ▸ 安装 ▸ 选 `addon/dist/rigify_pipeline-{ver}.zip`
+   - 或用源码：把 `addon/rigify_pipeline/` 复制到
+     `%APPDATA%\\Blender Foundation\\Blender\\5.2\\scripts\\addons\\`
+2. 启用插件：偏好设置 ▸ 插件 ▸ 搜索「管线」
+3. 面板：`视图3D ▸ N 侧栏 ▸ 管线`
+
+依赖（MPFB2 / MMD Tools / VRM / CATS 等）不在本仓库内，按需从各自官方渠道安装。
+
+## 快速上手
+
+```
+建模 ▸ MPFB 现场生成 ▸ ★ 生成/导入模型
+★ 一键流程      （归正 → 补 65 骨 → 预弯 → 扭转 → IK → 贴地）
+权重 ▸ 一键修权重
+终检 ▸ 跑检查
+```
+
+做动作：
+
+```
+先进阶（顶部 ⚙ 图标）
+世界空间烘焙 —— 源骨架选带动作的骨架，帧范围用源动作范围
+重定向体检 —— 核对有帧骨数 / 源单位 / 静止姿态
+```
+
+## 目录
+
+```
+addon/rigify_pipeline/    插件源码
+addon/dist/*.zip          可直接安装
+docs/                     中文文档（docs/INDEX.md）
+skills/blender-pipeline/  Skill（SKILL.md + reference/）
+tools/blender_pipeline/   构建与校验脚本（install_addon / check_layers / audit_static / selftest）
+```
+
+## 开发自检
+
+```bash
+python tools/blender_pipeline/check_layers.py --strict   # 三层（算子 / dispatch / 面板）一致
+python tools/blender_pipeline/audit_static.py           # 静态审计
+# selftest 需在 Blender 内运行（依赖 bpy）
+```
+
+## 许可
+
+GPL-3.0-or-later。详见 `LICENSE`。
+"""
+
+INSTALL = """# 安装说明
+
+## 环境
+
+- Blender **5.2+**
+- Windows / macOS / Linux 均可
+
+## 装插件
+
+### 方式 A：安装包（推荐）
+
+1. 打开 Blender ▸ 编辑 ▸ 偏好设置 ▸ 插件
+2. 右上角 ▸ 从磁盘安装 ▸ 选 `addon/dist/rigify_pipeline-{ver}.zip`
+3. 勾选启用，搜索「管线」
+
+### 方式 B：源码
+
+把 `addon/rigify_pipeline/` 整个目录复制到：
+
+```
+%APPDATA%\\Blender Foundation\\Blender\\5.2\\scripts\\addons\\
+```
+
+重启 Blender 并在偏好设置里勾选启用。
+
+## 首次使用
+
+1. `视图3D ▸ N 侧栏 ▸ 管线`
+2. 建模 ▸ 「MPFB 现场生成」→ ★ 生成/导入模型
+3. 点「★ 一键流程」
+
+## 常见问题
+
+| 现象 | 处理 |
+|---|---|
+| 面板没出现 | 确认插件已勾选；侧栏按 `N` |
+| 按钮点不动 | 需要先有网格或骨架（`poll` 条件） |
+| 改了源码不生效 | 重新运行 `tools/blender_pipeline/install_addon.py`，并删掉 `addons/rigify_pipeline/**/__pycache__` |
+"""
+
+GITIGNORE = """__pycache__/
+*.py[cod]
+*.blend1
+*.blend2
+*.zip
+!addon/dist/*.zip
+.DS_Store
+Thumbs.db
+*.log
+"""
+
+GITATTR = """* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.zip binary
+"""
+
+
+def main():
+    ver = version()
+    if OUT.exists():
+        shutil.rmtree(OUT)
+    OUT.mkdir(parents=True)
+
+    copy_dir(ADDON, OUT / "addon" / "rigify_pipeline")
+    (OUT / "addon" / "dist").mkdir(parents=True, exist_ok=True)
+    for z in sorted(DIST.glob("rigify_pipeline-*.zip")):
+        if "github" in z.name or ver not in z.name:
+            continue
+        shutil.copy2(z, OUT / "addon" / "dist" / z.name)
+
+    copy_dir(DOCS, OUT / "docs")
+    copy_dir(SKILL, OUT / "skills" / "blender-pipeline")
+    copy_dir(TOOLS, OUT / "tools" / "blender_pipeline")
+
+    (OUT / "README.md").write_text(README.format(ver=ver), encoding="utf-8")
+    (OUT / "INSTALL.md").write_text(INSTALL.format(ver=ver), encoding="utf-8")
+    (OUT / ".gitignore").write_text(GITIGNORE, encoding="utf-8")
+    (OUT / ".gitattributes").write_text(GITATTR, encoding="utf-8")
+
+    # LICENSE：GPL-3.0 全文 + 本项目声明
+    gpl_src = pathlib.Path(r"D:\Blender Plugin\my_scripts\mmd_tools\LICENSE")
+    header = f"""rigify_pipeline — Blender 人物管线工具箱
+Copyright (C) 2026 DH_Plugin
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+SPDX-License-Identifier: GPL-3.0-or-later
+
+===========================================================================
+
+"""
+    body = gpl_src.read_text(encoding="utf-8", errors="replace") if gpl_src.exists() else ""
+    (OUT / "LICENSE").write_text(header + body, encoding="utf-8")
+
+    # CHANGELOG：取插件版本 + 关键条目
+    (OUT / "CHANGELOG.md").write_text(f"""# 更新记录
+
+## {ver}
+- 世界空间重定向烘焙：按世界旋转增量逐帧烘焙，父子增量相消、与骨轴滚转约定无关
+- 重定向体检：有帧骨数 / 源骨架单位 / 静止姿态差异，逐条给修法
+- 预弯烘焙前脱开动画并清姿态（避免把动作帧永久烘进网格）
+- 界面：简洁/进阶双图标开关、摘要行常驻、面板不再跳动
+- 绑骨：补 65 变形骨、扭转骨、IK 控制层、贴地、FK 拒绝覆盖 IK
+""", encoding="utf-8")
+
+    n_files = sum(1 for p in OUT.rglob("*") if p.is_file())
+    size = sum(p.stat().st_size for p in OUT.rglob("*") if p.is_file())
+    print(f"生成 {OUT}  ({n_files} 文件 / {size/1024/1024:.1f} MB)  版本 {ver}")
+
+    if "--zip" in sys.argv:
+        zpath = DIST / "github-upload.zip"
+        if zpath.exists():
+            zpath.unlink()
+        with zipfile.ZipFile(zpath, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
+            for p in OUT.rglob("*"):
+                if p.is_file():
+                    z.write(p, p.relative_to(OUT.parent))
+        print(f"打包 {zpath}  ({zpath.stat().st_size/1024/1024:.1f} MB)")
+
+
+if __name__ == "__main__":
+    main()
