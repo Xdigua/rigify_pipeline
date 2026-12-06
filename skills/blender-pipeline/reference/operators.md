@@ -20,6 +20,7 @@ result = json.loads(bpy.context.scene["rp_last_json"])["result"]
 | `asset_objects` | `rp.asset_objects` | 列出资产对象 | blend_path | 读 |
 | `audit_actions` | `rp.audit_actions` | 动作清单体检 | — | 读 |
 | `audit_weights` | `rp.audit_weights` | 权重体检 | — | 读 |
+| `bind_rig` | `rp.bind_rig` | 绑定到模型 | mesh_name, auto_weight | 写 |
 | `build_ik_rig` | `rp.build_ik_rig` | 建 IK 控制骨架 | armature_name, foot_ik, hand_ik, spine_controls, widgets, clear | 写 |
 | `build_rig` | `rp.build_rig` | 一键建控制骨架 | tier, fingers, jiggle, physics, custom, gap, clear, force | 写 |
 | `bulge_center` | `rp.bulge_center` | 定中心 | side | 写 |
@@ -64,6 +65,7 @@ result = json.loads(bpy.context.scene["rp_last_json"])["result"]
 | `retarget_check` | `rp.retarget_check` | 重定向体检 | — | 读 |
 | `rig_audit_standard` | `rp.rig_audit_standard` | 骨架一致性检查 | armature_name | 读 |
 | `rig_fix_standard` | `rp.rig_fix_standard` | 补齐到 65 骨 | rename | 写 |
+| `rig_mode_switch` | `rp.rig_mode_switch` | IK/FK 切换 | mode, build_missing | 写 |
 | `rig_normalize` | `rp.rig_normalize` | 归正骨架 | — | 写 |
 | `rig_pose` | `rp.rig_pose` | 切换 A/T Pose | pose | 写 |
 | `rig_prebend` | `rp.rig_prebend` | 预弯并烘焙 | knee_deg, elbow_deg, bake | 写 |
@@ -86,6 +88,7 @@ result = json.loads(bpy.context.scene["rp_last_json"])["result"]
 | `rp.asset_objects` | 列出资产对象 | 只读：列出一个 .blend 资产文件里的对象名（挑好再填进「对象名」） |
 | `rp.audit_actions` | 动作清单体检 | 只读：动作命名、帧范围、循环接缝、NLA 归档情况 |
 | `rp.audit_weights` | 权重体检 | 只读：零权重顶点、权重和≠1、影响骨>4、非骨骼组、空变形骨 |
+| `rp.bind_rig` | 绑定到模型 | 把当前骨架绑到网格：加/换 ARMATURE 修改器、父级设为骨架、补齐 65 个顶点组、删掉非骨骼组；没有权重时可自动刷 |
 | `rp.build_ik_rig` | 建 IK 控制骨架 | 参照 标准 骨架的角色命名，建 Root/Hips/躯干/头 + 脚 IK + 膝盖极向（可选手 IK），带可视手柄，编入「控制/机构」骨集合 |
 | `rp.build_rig` | 一键建控制骨架 | 唯一入口：按规模建 FK 控制骨架（精简 18 / 标准 28 / 完整 28+2），控制杆在身后、与原骨 90°，旋转和拖拽都能带动模型 |
 | `rp.bulge_center` | 定中心 | 创建/重置膨胀中心手柄（在视口里拖动它来定位置） |
@@ -131,6 +134,7 @@ result = json.loads(bpy.context.scene["rp_last_json"])["result"]
 | `rp.retarget_check` | 重定向体检 | 动作和参考不一致时先看这里：统计有多少骨没关键帧、源骨架单位、手臂静止角差异，并给出逐条修法 |
 | `rp.rig_audit_standard` | 骨架一致性检查 | 对照 标准 参考骨架（65 骨）报出缺骨/多骨/映射结果 |
 | `rp.rig_fix_standard` | 补齐到 65 骨 | 按 标准 参考拓扑补出缺失的骨（指节末端 / 脚趾末端 / HeadTop_End），父骨权重分一半给新末端骨 |
+| `rp.rig_mode_switch` | IK/FK 切换 | 在建好的 FK 层与 IK 层之间切换：缺层自动补建，切换时隐藏另一层并静音它的约束 |
 | `rp.rig_normalize` | 归正骨架 | 应用骨架的旋转与缩放（已是 1/0 时直接跳过），避免后续烘焙算歪 |
 | `rp.rig_pose` | 切换 A/T Pose | 把手臂摆成 A-pose（约 40°）或 T-pose（水平），并把结果烘焙成静止姿态，网格同步不撕 |
 | `rp.rig_prebend` | 预弯并烘焙 | 在膝/肘做出轻微弯曲并烘焙进静止姿态（幂等：只补差值，重复点击不会越弯越变形） |

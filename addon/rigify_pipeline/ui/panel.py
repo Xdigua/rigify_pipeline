@@ -599,6 +599,10 @@ class RP_PT_checks(bpy.types.Panel):
             o.action = "create"
 
         def _fix(box):
+            box.operator("rp.bind_rig", text="绑定到模型", icon='LINKED')
+            row = box.row(align=True)
+            row.operator("rp.rig_mode_switch", text="切 IK", icon='CON_KINEMATIC').mode = 'ik'
+            row.operator("rp.rig_mode_switch", text="切 FK", icon='CON_FOLLOWPATH').mode = 'fk'
             box.operator("rp.quick_fix_weights", text="★ 一键修权重", icon='PLAY')
             row = box.row(align=True)
             row.prop(sc, "rp_weight_step", text="")

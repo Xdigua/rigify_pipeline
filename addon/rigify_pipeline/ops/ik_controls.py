@@ -332,7 +332,7 @@ def _chain_bones(arm, tip_name, count=2):
 
 # ---------------------------------------------------------------- 主函数
 def build_ik_rig(armature_name=None, foot_ik=True, hand_ik=False, spine_controls=True,
-                 widgets=True, clear=True):
+                 widgets=True, clear=True, keep_fk=True):
     arm = _pick_armature(armature_name)
     if arm is None:
         return {"ok": False, "error": "没找到骨架"}
@@ -356,9 +356,8 @@ def build_ik_rig(armature_name=None, foot_ik=True, hand_ik=False, spine_controls
         removed = 0
         with _mode(arm, 'EDIT') as eb:
             # B1：连旧的 FK 控制层（build_rig 生成的 FK_* ）一起清，避免两套控制骨并存
-            doomed = [b.name for b in eb
-                      if b.name.startswith((CTRL_PREFIX, IK_PREFIX, POLE_PREFIX,
-                                            "FK_", "JIGL_"))]
+            prefixes = (CTRL_PREFIX, IK_PREFIX, POLE_PREFIX) + (() if keep_fk else ("FK_", "JIGL_"))
+            doomed = [b.name for b in eb if b.name.startswith(prefixes)]
             for name in doomed:
                 eb.remove(eb[name])
                 removed += 1

@@ -124,12 +124,18 @@ def _perp_dir(d, prefer=None):
     return perp
 
 
-def clear_all(arm):
+def clear_all(arm, preserve=()):
     """清掉**所有**控制骨（五种前缀）、本插件的所有约束、IK 空物体。"""
     removed_con = 0
+    preserve = tuple(preserve)
     for pb in arm.pose.bones:
+        if preserve and pb.name.startswith(preserve):
+            continue
         for con in list(pb.constraints):
-            if con.name.startswith("RP_"):
+            nm = con.name
+            if preserve and nm.startswith("RP_ik"):   # 保留 IK 层的约束
+                continue
+            if nm.startswith("RP_"):
                 pb.constraints.remove(con)
                 removed_con += 1
     for ob in [o for o in bpy.data.objects if o.name.startswith(("IKT_", "WGT_"))]:
@@ -143,7 +149,8 @@ def clear_all(arm):
             bpy.ops.object.mode_set(mode='OBJECT')
         bpy.ops.object.mode_set(mode='EDIT')
         eb = arm.data.edit_bones
-        for name in [b.name for b in eb if b.name.startswith(CONTROL_PREFIXES)]:
+        for name in [b.name for b in eb if b.name.startswith(CONTROL_PREFIXES)
+                     and not (preserve and b.name.startswith(preserve))]:
             eb.remove(eb[name])
             removed_bone.append(name)
         bpy.ops.object.mode_set(mode='OBJECT')
@@ -151,7 +158,8 @@ def clear_all(arm):
 
 
 def build(armature_name=None, tier="standard", fingers=None, jiggle=None,
-          physics=None, gap=0.15, length_scale=0.6, clear=True, force=False):
+          physics=None, gap=0.15, length_scale=0.6, clear=True, force=False,
+          keep_ik=True):
     """建控制器。tier 决定默认开关，显式传入的 fingers/jiggle/physics 覆盖之。"""
     if tier not in TIERS:
         return {"ok": False, "error": f"未知规模 {tier}，可选 {list(TIERS)}"}
@@ -176,7 +184,7 @@ def build(armature_name=None, tier="standard", fingers=None, jiggle=None,
                 "hint": "两条路：① 继续用 IK（推荐）；② 传 force=true 让 FK 覆盖 IK"}
 
     if clear:
-        bones, cons = clear_all(arm)
+        bones, cons = clear_all(arm, preserve=("CTRL_", "IK_", "POLE_") if keep_ik else ())
         out["removed_bones"] = len(bones)
         out["removed_constraints"] = cons
         out["steps"].append(f"清理旧控制器（{len(bones)} 骨 / {cons} 约束）")
