@@ -20,13 +20,15 @@ from .ik_controls import _pick_armature, find_role
 _KEEP_LOC = ("hips", "root")
 
 
-def _pairs(arm, src):
+def _pairs(arm, src, include_fingers=False):
     """纯按角色/命名配对（不依赖任何外部插件的映射表）。"""
     from .bone_map import _role_of, _target_for
     out, used_src, used_tgt = [], set(), set()
     for b in src.data.bones:
         role, side, idx = _role_of(b.name)
         if not role:
+            continue
+        if not include_fingers and role in ("index", "middle", "ring", "pinky", "thumb"):
             continue
         t = _target_for(arm, b.name)
         if not t or t in used_tgt or t not in arm.data.bones:
@@ -53,7 +55,8 @@ def _rest_world_rot(obj, bone_name):
 
 
 def bake(armature_name=None, source_rig=None, frame_start=None, frame_end=None,
-         with_location=True, action_name="", restore_constraints=False):
+         with_location=True, action_name="", restore_constraints=False,
+         include_fingers=False):
     arm = _pick_armature(armature_name)
     if arm is None:
         return {"ok": False, "error": "没找到目标骨架"}
@@ -85,7 +88,7 @@ def bake(armature_name=None, source_rig=None, frame_start=None, frame_end=None,
     if f1 <= f0:
         return {"ok": False, "error": f"帧范围不合法：{f0}~{f1}"}
 
-    pairs = _pairs(arm, src)
+    pairs = _pairs(arm, src, include_fingers)
     if not pairs:
         return {"ok": False, "error": "没有可用的骨配对（检查源骨架是否与目标骨架同构）"}
     src_of = {t: s for s, t in pairs}
@@ -101,6 +104,13 @@ def bake(armature_name=None, source_rig=None, frame_start=None, frame_end=None,
     targets.sort(key=depth)
 
     rest = {n: arm.matrix_world @ arm.data.bones[n].matrix_local for n in targets}
+    rest_dir_t = {n: (rest[n].to_3x3() @ Vector((0, 1, 0))).normalized() for n in targets}
+    rest_dir_s = {}
+    for _s, _t in pairs:
+        b = src.data.bones.get(_s)
+        if b is not None:
+            rest_dir_s[_s] = ((src.matrix_world.to_3x3() @ b.matrix_local.to_3x3())
+                              @ Vector((0, 1, 0))).normalized()
     rest_src_rot = {s: _rest_world_rot(src, s) for s, _t in pairs}
     rest_h = {n: rest[n].to_translation() for n in targets}
 
@@ -114,6 +124,10 @@ def bake(armature_name=None, source_rig=None, frame_start=None, frame_end=None,
     arm.animation_data.action = act
     for pb in arm.pose.bones:
         pb.rotation_mode = 'QUATERNION'
+        # 清掉上一轮残留姿态：没被驱动的骨（手指、控制骨）必须回到静止
+        pb.rotation_quaternion = (1.0, 0.0, 0.0, 0.0)
+        pb.location = (0.0, 0.0, 0.0)
+        pb.scale = (1.0, 1.0, 1.0)
 
     hips_t = find_role(arm, "hips")
     hips_s = src_of.get(hips_t) if hips_t else None
@@ -155,7 +169,15 @@ def bake(armature_name=None, source_rig=None, frame_start=None, frame_end=None,
             q_now = _world_rot(src, s_bone)
             if q_now is None:
                 continue
-            delta_of[t] = q_now @ rest_src_rot[s_bone].inverted()
+            # 方向对齐：把目标骨从它的静止骨向转到源骨当前骨向（最短弧）
+            pb_s = src.pose.bones.get(s_bone)
+            if pb_s is None:
+                continue
+            pose_dir = (src.matrix_world.to_3x3() @ (Vector(pb_s.tail) - Vector(pb_s.head)))
+            if pose_dir.length < 1e-8:
+                continue
+            pose_dir.normalize()
+            delta_of[t] = rest_dir_t[t].rotation_difference(pose_dir)
 
         for t in targets:
             d_bone = delta_of.get(t)
@@ -213,6 +235,9 @@ class RP_OT_retarget_bake(bpy.types.Operator):
 
     source_rig: bpy.props.StringProperty(name="源骨架", default="")
     use_source_range: bpy.props.BoolProperty(name="用源动作帧范围", default=True)
+    include_fingers: bpy.props.BoolProperty(
+        name="包含手指", default=False,
+        description="默认不烘焙手指：源每指 4 节、本骨架 3 节+指尖，节数不一致会把手指卷成一团")
     restore_constraints: bpy.props.BoolProperty(
         name="烘焙后恢复约束", default=False,
         description="默认不恢复：IK 控制层会覆盖烘焙结果，想要 FK 播放请保持关闭")
@@ -225,7 +250,8 @@ class RP_OT_retarget_bake(bpy.types.Operator):
         fe = None if self.use_source_range else self.frame_end
         rep = bake(act.name if act and act.type == 'ARMATURE' else None,
                    self.source_rig or None, fs, fe,
-                   restore_constraints=self.restore_constraints)
+                   restore_constraints=self.restore_constraints,
+                   include_fingers=self.include_fingers)
         store(rep)
         if not rep.get("ok"):
             self.report({'ERROR'}, rep.get("error", "失败"))
