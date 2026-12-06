@@ -599,6 +599,9 @@ class RP_PT_checks(bpy.types.Panel):
             o.action = "create"
 
         def _fix(box):
+            row = box.row(align=True)
+            row.operator("rp.build_rig", text="建 FK 骨架", icon='ARMATURE_DATA')
+            row.operator("rp.build_ik_rig", text="建 IK 骨架", icon='CON_ARMATURE')
             box.operator("rp.bind_rig", text="绑定到模型", icon='LINKED')
             row = box.row(align=True)
             row.operator("rp.rig_mode_switch", text="切 IK", icon='CON_KINEMATIC').mode = 'ik'

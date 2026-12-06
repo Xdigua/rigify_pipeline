@@ -114,7 +114,9 @@ class RP_OT_make_vrm_human(bpy.types.Operator):
             return {'FINISHED'}
 
         # 导出已从插件移除：这里只建模型 / 骨架，导出请用 Blender 自带 File > Export
-        argv = ["--model-only"] if self.mode == 'model' else []
+        # 只建模型时：选了 T-Pose 也要先按 T 生成（否则永远是 MPFB 默认 A 形）
+        want_t = (self.pose == 't')
+        argv = ["--model-only"] if (self.mode == 'model' and not want_t) else []
         if self.source == 'mpfb':
             # 塑形滑条存在 Scene 上（面板直接写），算子同名属性若存在则优先
             _sc = bpy.context.scene
@@ -136,7 +138,7 @@ class RP_OT_make_vrm_human(bpy.types.Operator):
                      "--cupsize", f"{self.cupsize:.3f}",
                      "--race", self.race,
                      "--targets", ",".join(f"{n}:{w:.3f}" for n, w in pairs)]
-        if self.mode != 'model':
+        if self.mode != 'model' or want_t:
             argv += ["--pose", self.pose]
         report = mk.make_vrm_human(argv)
         if self.bones65 and self.mode != 'model' and report.get("vrm_rig"):
@@ -145,6 +147,31 @@ class RP_OT_make_vrm_human(bpy.types.Operator):
             report["bones65"] = {"before": rep65.get("before"), "after": rep65.get("after"),
                                  "made": len(rep65.get("made") or []),
                                  "missing_after": rep65.get("missing_after")}
+        if self.mode == 'model' and want_t:
+            # 摆完 T-Pose 就把骨架与绑定清掉，只留网格
+            rig = bpy.data.objects.get(report.get("vrm_rig") or "")
+            meshes = [o for o in bpy.data.objects if o.type == 'MESH'
+                      and any(md.type == 'ARMATURE' and md.object is rig for md in o.modifiers)]
+            for m in meshes:
+                for md in list(m.modifiers):
+                    if md.type == 'ARMATURE':
+                        m.modifiers.remove(md)
+                for vg in list(m.vertex_groups):
+                    m.vertex_groups.remove(vg)
+                if m.parent is rig:
+                    mw = m.matrix_world.copy()
+                    m.parent = None
+                    m.matrix_world = mw
+            if rig is not None:
+                bpy.data.objects.remove(rig, do_unlink=True)
+            if meshes:
+                main = meshes[0]
+                report["object"] = main.name
+                report["verts"] = len(main.data.vertices)
+                report["dims"] = [round(v, 3) for v in main.dimensions]
+            report["rig_stripped"] = True
+            report["pose"] = self.pose
+
         if self.mode == 'model':
             ok = bool(report.get("dims"))
         else:
@@ -152,7 +179,7 @@ class RP_OT_make_vrm_human(bpy.types.Operator):
         store(dict(report, ok=ok))
         if self.mode == 'model':
             self.report({'INFO'}, f"模型已建：{report.get('verts')} 顶点 / "
-                                  f"{report.get('dims')} m（未建骨架）")
+                                  f"{report.get('dims')} m（{self.pose.upper()}-Pose，未建骨架）")
             return {'FINISHED'}
         self.report({'INFO'} if ok else {'WARNING'},
                     f"骨架就绪：{report.get('bone_count')} 骨 / {report.get('vgroups')} 顶点组")

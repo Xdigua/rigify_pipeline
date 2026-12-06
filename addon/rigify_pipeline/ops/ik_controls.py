@@ -531,16 +531,11 @@ def build_ik_rig(armature_name=None, foot_ik=True, hand_ik=False, spine_controls
             rc.owner_space = 'LOCAL'
         ik_done.append(f"{leg or up}(IK→{foot_ctrl})")
         ang, dev = _solve_pole(arm, leg, foot_ctrl, pole)
-        if dev > 0.5:
-            # 无极向再试一次
-            con.pole_target = None
-            dev2 = _rest_rot_dev(arm, [b.name for b in _chain_bones(arm, leg, 2)])
-            if dev2 <= dev:
-                ang = 0.0
-            else:
-                con.pole_target = arm
-                con.pole_subtarget = pole
-        ik_done[-1] += f" 极向 {math.degrees(ang):.0f}"
+        # 极向骨始终可用（关掉它让 POLE 手柄彻底失效，用户会以为控制骨坏了）
+        con.pole_target = arm
+        con.pole_subtarget = pole
+        con.pole_angle = ang
+        ik_done[-1] += f" 极向 {math.degrees(ang):+.0f}°（静止偏差 {dev:.1f}°）"
         bound.append(ik_done[-1])
 
     # 手：可选 IK
