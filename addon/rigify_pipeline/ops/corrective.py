@@ -21,7 +21,7 @@ import math
 import bpy
 from mathutils import Vector
 
-from .base import store
+from .base import store, pick_armature
 
 # 关节骨（MMD / VRM 两套）
 JOINTS = {
@@ -97,7 +97,7 @@ def build_corrective_keys(mesh_name=None, inflate=None, sigma=0.6, mask_radius=N
     mesh = bpy.data.objects.get(mesh_name) if mesh_name else bpy.context.view_layer.objects.active
     if mesh is None or mesh.type != 'MESH':
         mesh = next((o for o in bpy.context.scene.objects if o.type == 'MESH'), None)
-    arm = next((o for o in bpy.context.scene.objects if o.type == 'ARMATURE'), None)
+    arm = pick_armature()
     if mesh is None or arm is None:
         return {"ok": False, "error": "需要网格 + 骨架"}
 
@@ -178,7 +178,7 @@ def update_corrective(mesh_name=None, max_angle=90.0, strength=1.0):
     mesh = bpy.data.objects.get(mesh_name) if mesh_name else bpy.context.view_layer.objects.active
     if mesh is None or mesh.type != 'MESH':
         mesh = next((o for o in bpy.context.scene.objects if o.type == 'MESH'), None)
-    arm = next((o for o in bpy.context.scene.objects if o.type == 'ARMATURE'), None)
+    arm = pick_armature()
     if mesh is None or arm is None or mesh.data.shape_keys is None:
         return {"ok": False, "error": "需要网格 + 骨架 + 形态键"}
 

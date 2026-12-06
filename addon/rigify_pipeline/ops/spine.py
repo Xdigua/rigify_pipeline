@@ -21,7 +21,7 @@
 import bpy
 from collections import defaultdict
 
-from .base import store
+from .base import store, pick_armature
 
 TORSO_NAMES = ("下半身", "上半身", "上半身2", "上半身3", "首",
                "Hips", "Spine", "Chest", "UpperChest", "Neck")
@@ -35,7 +35,7 @@ def cylindrical_spine_weights(mesh_name=None, band_width=0.02, profile_smooth=0.
         mesh = next((o for o in bpy.context.scene.objects if o.type == 'MESH'), None)
     if mesh is None:
         return {"ok": False, "error": "没找到网格"}
-    arm = next((o for o in bpy.context.scene.objects if o.type == 'ARMATURE'), None)
+    arm = pick_armature()
     if arm is None:
         return {"ok": False, "error": "没找到骨架"}
 

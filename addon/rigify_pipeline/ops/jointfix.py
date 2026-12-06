@@ -17,7 +17,7 @@
 import bpy
 from mathutils import Vector
 
-from .base import store
+from .base import store, pick_armature
 from .smooth import _resolve_pair, CREASE_JOINTS
 
 
@@ -32,7 +32,7 @@ def blend_joint_band(mesh_name=None, joint="elbow", side="L", band=0.05,
     mesh = bpy.data.objects.get(mesh_name) if mesh_name else bpy.context.view_layer.objects.active
     if mesh is None or mesh.type != 'MESH':
         mesh = next((o for o in bpy.context.scene.objects if o.type == 'MESH'), None)
-    arm = next((o for o in bpy.context.scene.objects if o.type == 'ARMATURE'), None)
+    arm = pick_armature()
     if mesh is None or arm is None:
         return {"ok": False, "error": "需要网格 + 骨架"}
 

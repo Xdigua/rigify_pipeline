@@ -15,7 +15,7 @@ import os
 
 import bpy
 
-from .base import store
+from .base import store, pick_armature
 
 CTRL_PREFIX = ("MCTRL_", "JIGL_", "CTRL_", "IK_", "FK_")
 HOTSPOT_PREFIX = "HOTSPOT_"
@@ -25,7 +25,7 @@ DEFAULT_CSV = r"E:\DH_Plugin\docs\checks\weights_hotspots.csv"
 def _arm(armature_name=None):
     arm = bpy.data.objects.get(armature_name) if armature_name else bpy.context.view_layer.objects.active
     if arm is None or arm.type != 'ARMATURE':
-        arm = next((o for o in bpy.context.scene.objects if o.type == 'ARMATURE'), None)
+        arm = pick_armature()
     return arm
 
 

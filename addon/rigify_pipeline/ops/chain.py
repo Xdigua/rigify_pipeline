@@ -14,7 +14,7 @@
 import bpy
 from mathutils import Vector
 
-from .base import store
+from .base import store, pick_armature
 from . import physics as PH
 
 
@@ -39,7 +39,7 @@ def _find_arm(name=None):
     o = bpy.context.view_layer.objects.active
     if o and o.type == 'ARMATURE':
         return o
-    return next((o for o in bpy.context.scene.objects if o.type == 'ARMATURE'), None)
+    return pick_armature()
 
 
 def make_bone_chains(armature_name=None, segments=4, length_factor=0.9,

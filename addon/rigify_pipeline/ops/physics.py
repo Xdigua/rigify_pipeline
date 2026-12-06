@@ -14,7 +14,7 @@
 
 import bpy
 
-from .base import store
+from .base import store, pick_armature
 
 # 身体碰撞体默认骨（MMD 标准骨名 + VRM 命名兜底）
 BODY_COLLISION_BONES = [
@@ -38,7 +38,7 @@ def _find_arm(name=None):
         return obj
     if obj and obj.parent and obj.parent.type == 'ARMATURE':
         return obj.parent
-    return next((o for o in bpy.context.scene.objects if o.type == 'ARMATURE'), None)
+    return pick_armature()
 
 
 def find_mmd_root(arm):

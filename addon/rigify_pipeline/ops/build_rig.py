@@ -25,7 +25,7 @@
 import bpy
 from mathutils import Vector
 
-from .base import store
+from .base import store, pick_armature
 
 # 所有"控制骨"前缀 —— 清理时一并处理，避免交叉使用留半套残骸
 CONTROL_PREFIXES = ("FK_", "CTRL_", "IK_", "POLE_", "MCTRL_", "JIGL_")
@@ -72,7 +72,7 @@ FINGERS = [
 def _arm(name=None):
     arm = bpy.data.objects.get(name) if name else bpy.context.view_layer.objects.active
     if arm is None or arm.type != 'ARMATURE':
-        arm = next((o for o in bpy.context.scene.objects if o.type == 'ARMATURE'), None)
+        arm = pick_armature()
     return arm
 
 

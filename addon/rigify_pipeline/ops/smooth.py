@@ -17,7 +17,7 @@ import bpy
 from mathutils import Vector
 from collections import defaultdict
 
-from .base import store
+from .base import store, pick_armature
 
 TORSO_VRM = ("Hips", "Spine", "Chest", "UpperChest", "Neck",
              "Shoulder.L", "Shoulder.R")
@@ -32,7 +32,7 @@ def smooth_weights(mesh_name=None, iterations=30, factor=0.6, max_influences=4,
         mesh = next((o for o in bpy.context.scene.objects if o.type == 'MESH'), None)
     if mesh is None:
         return {"ok": False, "error": "没找到网格"}
-    arm = next((o for o in bpy.context.scene.objects if o.type == 'ARMATURE'), None)
+    arm = pick_armature()
     if arm is None:
         return {"ok": False, "error": "没找到骨架"}
 
@@ -144,7 +144,7 @@ def _resolve_pair(arm, joint, side="L"):
 def smooth_crease(mesh_name=None, joint="elbow", side="L", radius=0.09,
                   iterations=30, factor=0.55):
     """按球形区域平滑一个关节的父/子骨权重（抹掉权重台阶）。"""
-    arm = next((o for o in bpy.context.scene.objects if o.type == 'ARMATURE'), None)
+    arm = pick_armature()
     if arm is None:
         return {"ok": False, "error": "没找到骨架"}
     found = _resolve_pair(arm, joint, side)

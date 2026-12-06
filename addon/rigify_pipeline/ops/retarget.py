@@ -77,6 +77,12 @@ def check(armature_name=None, frame=1):
             "detail": f"{len(animated)}/{len(deform)} 根变形骨有关键帧，"
                       f"{len(deform_missing)} 根没动（例：{', '.join(deform_missing[:4])}）",
             "fix": "用「世界空间烘焙」重新生成动作；它会按角色自动配对，不依赖任何外部映射表"})
+    live = [(pb.name, c.type) for pb in arm.pose.bones for c in pb.constraints if not c.mute]
+    if live:
+        problems.append({
+            "name": "有约束在覆盖动作",
+            "detail": f"{len(live)} 个约束处于启用状态（例：{live[0][0]} {live[0][1]}）",
+            "fix": "IK/扭转约束会盖掉烘焙的旋转；烘焙时保持它们静音，或烘焙后不要恢复"})
     if src_scale is not None and abs(src_scale - 1.0) > 0.002:
         problems.append({
             "name": "源骨架单位不是米",

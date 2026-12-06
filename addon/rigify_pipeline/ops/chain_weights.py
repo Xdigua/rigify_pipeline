@@ -17,7 +17,7 @@ import re
 import bpy
 from mathutils import Vector
 
-from .base import store
+from .base import store, pick_armature
 
 CHAIN_RE = re.compile(r"^(?P<base>.+?)_(?P<idx>\d{2})$")
 
@@ -29,7 +29,7 @@ def _pick_mesh(mesh_name=None):
     o = bpy.context.view_layer.objects.active
     if o and o.type == 'MESH':
         return o
-    arm = next((o for o in bpy.context.scene.objects if o.type == 'ARMATURE'), None)
+    arm = pick_armature()
     for m in bpy.context.scene.objects:
         if m.type != 'MESH':
             continue
@@ -45,7 +45,7 @@ def _armature_of(mesh, armature_name=None):
     for mod in mesh.modifiers:
         if mod.type == 'ARMATURE' and mod.object:
             return mod.object
-    return next((o for o in bpy.context.scene.objects if o.type == 'ARMATURE'), None)
+    return pick_armature()
 
 
 def _seg_dist(p, a, b):

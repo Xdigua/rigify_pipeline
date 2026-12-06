@@ -105,3 +105,33 @@ def clean_error(exc):
         tail = tail.split(":", 1)[-1].strip() if tail.lower().startswith("runtimeerror") else tail
         return tail or "算子执行失败"
     return text.splitlines()[0] if text else "算子执行失败"
+
+def pick_armature(mesh=None):
+    """选骨架：激活 > 选中 > 当前网格的骨架修改器 > 顶点组命中最多的 > 场景第一个。"""
+    act = bpy.context.view_layer.objects.active
+    if act is not None and act.type == 'ARMATURE':
+        return act
+    sel = [o for o in bpy.context.selected_objects if o.type == 'ARMATURE']
+    if sel:
+        return sel[0]
+
+    m = mesh
+    if m is None:
+        m = act if (act is not None and act.type == 'MESH') else next(
+            (o for o in bpy.context.selected_objects if o.type == 'MESH'), None)
+    if m is not None:
+        for mod in m.modifiers:
+            if mod.type == 'ARMATURE' and mod.object is not None:
+                return mod.object
+        names = {g.name for g in m.vertex_groups}
+        best, best_hit = None, 0
+        for o in bpy.context.scene.objects:
+            if o.type != 'ARMATURE':
+                continue
+            hit = sum(1 for b in o.data.bones if b.name in names)
+            if hit > best_hit:
+                best, best_hit = o, hit
+        if best is not None:
+            return best
+
+    return next((o for o in bpy.context.scene.objects if o.type == 'ARMATURE'), None)

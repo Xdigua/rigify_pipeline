@@ -15,7 +15,7 @@
 import bpy
 from mathutils import Vector
 
-from .base import store
+from .base import store, pick_armature
 
 MIRROR_PREFIX = "JIGL_"
 
@@ -48,7 +48,7 @@ def _find(mesh_name=None, armature_name=None):
         mesh = next((o for o in bpy.context.scene.objects if o.type == 'MESH'), None)
     arm = bpy.data.objects.get(armature_name) if armature_name else None
     if arm is None or arm.type != 'ARMATURE':
-        arm = next((o for o in bpy.context.scene.objects if o.type == 'ARMATURE'), None)
+        arm = pick_armature()
     return mesh, arm
 
 

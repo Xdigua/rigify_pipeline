@@ -15,7 +15,7 @@
 import bpy
 import traceback
 
-from .base import store
+from .base import store, pick_armature
 from . import dispatch
 
 # 错误关键字 → 人话
@@ -46,7 +46,7 @@ def _mesh():
 
 
 def _arm():
-    return next((o for o in bpy.context.scene.objects if o.type == 'ARMATURE'), None)
+    return pick_armature()
 
 
 def doctor():

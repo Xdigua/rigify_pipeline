@@ -53,7 +53,7 @@ def _rest_world_rot(obj, bone_name):
 
 
 def bake(armature_name=None, source_rig=None, frame_start=None, frame_end=None,
-         with_location=True, action_name=""):
+         with_location=True, action_name="", restore_constraints=False):
     arm = _pick_armature(armature_name)
     if arm is None:
         return {"ok": False, "error": "没找到目标骨架"}
@@ -120,6 +120,14 @@ def bake(armature_name=None, source_rig=None, frame_start=None, frame_end=None,
     hip0 = None
     prev_frame = sc.frame_current
 
+    # 约束会覆盖烘焙结果（IK 会把四肢钉在控制骨上、扭转骨会额外加旋转）→ 先全部静音
+    muted = []
+    for pb in arm.pose.bones:
+        for c in pb.constraints:
+            if not c.mute:
+                c.mute = True
+                muted.append(c)
+
     from mathutils import Quaternion
     parent_of = {t: (arm.data.bones[t].parent.name if arm.data.bones[t].parent else None)
                  for t in targets}
@@ -180,6 +188,9 @@ def bake(armature_name=None, source_rig=None, frame_start=None, frame_end=None,
             if t == hips_t and hip_delta is not None:
                 pb.keyframe_insert("location", frame=f, group=t)
 
+    if restore_constraints:               # 默认不还原：IK/控制层会覆盖烘焙结果
+        for c in muted:
+            c.mute = False
     sc.frame_set(prev_frame)
     for fc in act.fcurves:
         for kp in fc.keyframe_points:
@@ -188,7 +199,9 @@ def bake(armature_name=None, source_rig=None, frame_start=None, frame_end=None,
     return {"ok": True, "armature": arm.name, "source": src.name,
             "source_switched": switched,
             "action": act.name, "frames": [f0, f1],
-            "pairs": len(pairs), "previous_action": old_action.name if old_action else None}
+            "pairs": len(pairs), "muted_constraints": len(muted),
+            "constraints_left_muted": not restore_constraints,
+            "previous_action": old_action.name if old_action else None}
 
 
 class RP_OT_retarget_bake(bpy.types.Operator):
@@ -200,6 +213,9 @@ class RP_OT_retarget_bake(bpy.types.Operator):
 
     source_rig: bpy.props.StringProperty(name="源骨架", default="")
     use_source_range: bpy.props.BoolProperty(name="用源动作帧范围", default=True)
+    restore_constraints: bpy.props.BoolProperty(
+        name="烘焙后恢复约束", default=False,
+        description="默认不恢复：IK 控制层会覆盖烘焙结果，想要 FK 播放请保持关闭")
     frame_start: bpy.props.IntProperty(name="起始帧", default=1)
     frame_end: bpy.props.IntProperty(name="结束帧", default=32)
 
@@ -208,7 +224,8 @@ class RP_OT_retarget_bake(bpy.types.Operator):
         fs = None if self.use_source_range else self.frame_start
         fe = None if self.use_source_range else self.frame_end
         rep = bake(act.name if act and act.type == 'ARMATURE' else None,
-                   self.source_rig or None, fs, fe)
+                   self.source_rig or None, fs, fe,
+                   restore_constraints=self.restore_constraints)
         store(rep)
         if not rep.get("ok"):
             self.report({'ERROR'}, rep.get("error", "失败"))

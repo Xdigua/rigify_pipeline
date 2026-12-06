@@ -17,7 +17,7 @@
 
 import bpy
 
-from .base import store
+from .base import store, pick_armature
 
 FAMILY = {
     "upperarm": (("UpperArm.L", "UpperArm.R"), ("左腕", "右腕"), 0.75),
@@ -55,7 +55,7 @@ def prune_limb_weights(mesh_name=None, armature_name=None, min_weight=0.02):
         mesh = next((o for o in bpy.context.scene.objects if o.type == 'MESH'), None)
     arm = bpy.data.objects.get(armature_name) if armature_name else None
     if arm is None or arm.type != 'ARMATURE':
-        arm = next((o for o in bpy.context.scene.objects if o.type == 'ARMATURE'), None)
+        arm = pick_armature()
     if mesh is None or arm is None:
         return {"ok": False, "error": "需要网格 + 骨架"}
 
@@ -116,7 +116,7 @@ def fix_nail_weights(mesh_name=None, radius=0.008):
     mesh = bpy.data.objects.get(mesh_name) if mesh_name else bpy.context.view_layer.objects.active
     if mesh is None or mesh.type != 'MESH':
         mesh = next((o for o in bpy.context.scene.objects if o.type == 'MESH'), None)
-    arm = next((o for o in bpy.context.scene.objects if o.type == 'ARMATURE'), None)
+    arm = pick_armature()
     if mesh is None or arm is None:
         return {"ok": False, "error": "需要网格 + 骨架"}
 
@@ -181,7 +181,7 @@ def balance_hip_weights(mesh_name=None, ratio=0.5, z_range=(0.66, 0.76), x_max=0
     mesh = bpy.data.objects.get(mesh_name) if mesh_name else bpy.context.view_layer.objects.active
     if mesh is None or mesh.type != 'MESH':
         mesh = next((o for o in bpy.context.scene.objects if o.type == 'MESH'), None)
-    arm = next((o for o in bpy.context.scene.objects if o.type == 'ARMATURE'), None)
+    arm = pick_armature()
     if mesh is None or arm is None:
         return {"ok": False, "error": "需要网格 + 骨架"}
 
@@ -244,7 +244,7 @@ def clean_thumb_tip(mesh_name=None, radius=0.012):
     mesh = bpy.data.objects.get(mesh_name) if mesh_name else bpy.context.view_layer.objects.active
     if mesh is None or mesh.type != 'MESH':
         mesh = next((o for o in bpy.context.scene.objects if o.type == 'MESH'), None)
-    arm = next((o for o in bpy.context.scene.objects if o.type == 'ARMATURE'), None)
+    arm = pick_armature()
     if mesh is None or arm is None:
         return {"ok": False, "error": "需要网格 + 骨架"}
 

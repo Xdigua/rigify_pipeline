@@ -13,7 +13,7 @@
 import bpy
 from mathutils import Vector
 
-from .base import store
+from .base import store, pick_armature
 from .ik_controls import find_role
 
 TWIST = "TWIST_"
@@ -31,7 +31,7 @@ def _pick_armature(armature_name=None):
     sel = [o for o in bpy.context.selected_objects if o.type == 'ARMATURE']
     if sel:
         return sel[0]
-    return next((o for o in bpy.context.scene.objects if o.type == 'ARMATURE'), None)
+    return pick_armature()
 
 
 def _skinned(arm):

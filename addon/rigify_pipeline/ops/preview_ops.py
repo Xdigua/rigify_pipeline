@@ -9,7 +9,7 @@
 
 import bpy
 
-from .base import store
+from .base import store, pick_armature
 
 MMD_BODY = 'RIGID_BODY'
 MMD_JOINT = 'JOINT'
@@ -82,7 +82,7 @@ def audit_physics(armature_name=None):
 
     arm = bpy.data.objects.get(armature_name) if armature_name else None
     if arm is None:
-        arm = next((o for o in bpy.context.scene.objects if o.type == 'ARMATURE'), None)
+        arm = pick_armature()
 
     roots = _mmd_objects(MMD_ROOT)
     rows.append({"name": "MMD 模型根",
