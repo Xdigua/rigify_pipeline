@@ -335,7 +335,8 @@ def build_ik_rig(armature_name=None, foot_ik=True, hand_ik=False, spine_controls
                  widgets=True, clear=True, keep_fk=True):
     arm = _pick_armature(armature_name)
     if arm is None:
-        return {"ok": False, "error": "没找到骨架"}
+        return {"ok": False, "error": "场景里没有骨架",
+                "hint": "先点「给模型建骨架」（模型→骨架），或选「模型 + 骨架」档生成"}
     roles = {}
     for role in ("hips", "spine", "spine1", "spine2", "neck", "head", "shoulder",
                  "upperarm", "forearm", "hand", "upleg", "leg", "foot", "toe"):
@@ -750,7 +751,8 @@ def set_ik_switch(armature_name=None, limb="foot", side="L", on=True):
     """IK/FK 开关：直接改约束影响 + 同步 CTRL_root 上的属性（不依赖驱动求值）。"""
     arm = _pick_armature(armature_name)
     if arm is None:
-        return {"ok": False, "error": "没找到骨架"}
+        return {"ok": False, "error": "场景里没有骨架",
+                "hint": "先点「给模型建骨架」（模型→骨架），或选「模型 + 骨架」档生成"}
     root = arm.pose.bones.get(f"{CTRL_PREFIX}root")
     key = f"ik_{limb}_{side.lower()}"
     value = 1.0 if on else 0.0

@@ -65,6 +65,7 @@ result = json.loads(bpy.context.scene["rp_last_json"])["result"]
 | `retarget_check` | `rp.retarget_check` | 重定向体检 | — | 读 |
 | `rig_audit_standard` | `rp.rig_audit_standard` | 骨架一致性检查 | armature_name | 读 |
 | `rig_fix_standard` | `rp.rig_fix_standard` | 补齐到 65 骨 | rename | 写 |
+| `rig_from_mesh` | `rp.rig_from_mesh` | 给模型建骨架 | mesh_name, bones65 | 写 |
 | `rig_mode_switch` | `rp.rig_mode_switch` | IK/FK 切换 | mode, build_missing | 写 |
 | `rig_normalize` | `rp.rig_normalize` | 归正骨架 | — | 写 |
 | `rig_pose` | `rp.rig_pose` | 切换 A/T Pose | pose | 写 |
@@ -134,6 +135,7 @@ result = json.loads(bpy.context.scene["rp_last_json"])["result"]
 | `rp.retarget_check` | 重定向体检 | 动作和参考不一致时先看这里：统计有多少骨没关键帧、源骨架单位、手臂静止角差异，并给出逐条修法 |
 | `rp.rig_audit_standard` | 骨架一致性检查 | 对照 标准 参考骨架（65 骨）报出缺骨/多骨/映射结果 |
 | `rp.rig_fix_standard` | 补齐到 65 骨 | 按 标准 参考拓扑补出缺失的骨（指节末端 / 脚趾末端 / HeadTop_End），父骨权重分一半给新末端骨 |
+| `rp.rig_from_mesh` | 给模型建骨架 | 模型还没有骨架时用：现场加 MPFB 标准骨架 → 生成 VRM 骨架 → 迁权重 → 绑定，之后「建 IK / 建 FK」才有骨架可用 |
 | `rp.rig_mode_switch` | IK/FK 切换 | 在建好的 FK 层与 IK 层之间切换：缺层自动补建，切换时隐藏另一层并静音它的约束 |
 | `rp.rig_normalize` | 归正骨架 | 应用骨架的旋转与缩放（已是 1/0 时直接跳过），避免后续烘焙算歪 |
 | `rp.rig_pose` | 切换 A/T Pose | 把手臂摆成 A-pose（约 40°）或 T-pose（水平），并把结果烘焙成静止姿态，网格同步不撕 |

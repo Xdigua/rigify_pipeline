@@ -262,3 +262,18 @@ class RP_OT_retarget_bake(bpy.types.Operator):
 
 
 CLASSES = (RP_OT_retarget_bake,)
+
+def _src_items(self, context):
+    items = [(o.name, o.name, "") for o in bpy.data.objects if o.type == 'ARMATURE']
+    return items or [("", "（场景里没有骨架）", "")]
+
+
+def register_props():
+    bpy.types.Scene.rp_act_source = bpy.props.EnumProperty(
+        name="源骨架", items=_src_items,
+        description="把哪个骨架的动作搬到当前骨架")
+
+
+def unregister_props():
+    if hasattr(bpy.types.Scene, "rp_act_source"):
+        delattr(bpy.types.Scene, "rp_act_source")

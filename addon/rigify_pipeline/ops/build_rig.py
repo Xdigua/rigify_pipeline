@@ -170,7 +170,8 @@ def build(armature_name=None, tier="standard", fingers=None, jiggle=None,
 
     arm = _arm(armature_name)
     if arm is None:
-        return {"ok": False, "error": "没找到骨架"}
+        return {"ok": False, "error": "场景里没有骨架",
+                "hint": "先点「给模型建骨架」或选「模型 + 骨架」档生成"}
 
     out = {"ok": True, "armature": arm.name, "tier": tier, "tier_label": conf["label"],
            "steps": []}

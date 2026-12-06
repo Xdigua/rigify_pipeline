@@ -36,6 +36,7 @@ TOOLS = {
                             "asset_path", "asset_object", "pose", "bones65"), "write"),
     "model_sources": ("rp.model_sources", (), "read"),
     "asset_objects": ("rp.asset_objects", ("blend_path",), "read"),
+    "rig_from_mesh": ("rp.rig_from_mesh", ("mesh_name", "bones65"), "write"),
     "bind_rig": ("rp.bind_rig", ("mesh_name", "auto_weight"), "write"),
     "rig_mode_switch": ("rp.rig_mode_switch", ("mode", "build_missing"), "write"),
     "retarget_bake": ("rp.retarget_bake",

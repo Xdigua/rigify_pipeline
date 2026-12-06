@@ -45,6 +45,14 @@ _OP_LABEL = {
 }
 
 
+def _sec(col, text):
+    """画一条分区标题（只占一行文字，不加按钮）。"""
+    try:
+        col.row(align=True).label(text="▍" + text)
+    except Exception:
+        pass
+
+
 def _safe(fn, box, label):
     try:
         fn(box)
@@ -106,7 +114,7 @@ class RP_PT_main(bpy.types.Panel):
 
 # ---------------------------------------------------------------- 建模
 class RP_PT_model(bpy.types.Panel):
-    bl_label = "建模"
+    bl_label = "① 建模"
     bl_idname = "RP_PT_model"
     bl_parent_id = "RP_PT_main"
     bl_order = 1
@@ -153,7 +161,7 @@ class RP_PT_model(bpy.types.Panel):
 
 # ---------------------------------------------------------------- 体型
 class RP_PT_body(bpy.types.Panel):
-    bl_label = "体型"
+    bl_label = "② 体型"
     bl_idname = "RP_PT_body"
     bl_parent_id = "RP_PT_main"
     bl_order = 2
@@ -275,7 +283,7 @@ class RP_PT_body(bpy.types.Panel):
 
 # ---------------------------------------------------------------- 捏脸
 class RP_PT_face(bpy.types.Panel):
-    bl_label = "捏脸"
+    bl_label = "③ 捏脸"
     bl_idname = "RP_PT_face"
     bl_parent_id = "RP_PT_main"
     bl_order = 3
@@ -308,7 +316,7 @@ class RP_PT_face(bpy.types.Panel):
 
 # ---------------------------------------------------------------- 绑定
 class RP_PT_rig(bpy.types.Panel):
-    bl_label = "绑定"
+    bl_label = "④ 骨架"
     bl_idname = "RP_PT_rig"
     bl_parent_id = "RP_PT_main"
     bl_order = 4
@@ -560,21 +568,24 @@ class RP_PT_rig(bpy.types.Panel):
             wr.prop(sc, "rp_wf_twist", text="扭转")
             wr.prop(sc, "rp_wf_ik", text="IK")
         if flow in ("all", "rig"):
+            _sec(col, "骨架")
             _safe(_rig, col.box(), "绑定/骨架")
             _safe(_prep, col.box(), "绑定/整理")
             _safe(_parity, col.box(), "绑定/一致性")
         if flow in ("all", "ctl"):
+            _sec(col, "控制层")
             _safe(_extra, col.box(), "绑定/姿态·扭转·Rigify")
             _safe(_ik, col.box(), "绑定/IK")
         if flow in ("all", "check"):
             if not getattr(sc, "rp_ui_compact", True):
                 _safe(_display, col.box(), "绑定/显示")
+            _sec(col, "物理")
             _safe(_physics, col.box(), "绑定/物理")
 
 
 # ---------------------------------------------------------------- 权重
 class RP_PT_checks(bpy.types.Panel):
-    bl_label = "权重"
+    bl_label = "⑤ 权重"
     bl_idname = "RP_PT_checks"
     bl_parent_id = "RP_PT_main"
     bl_order = 5
@@ -599,6 +610,8 @@ class RP_PT_checks(bpy.types.Panel):
             o.action = "create"
 
         def _fix(box):
+            box.operator("rp.rig_from_mesh", text="★ 给模型建骨架（模型→骨架）",
+                         icon='OUTLINER_OB_ARMATURE')
             row = box.row(align=True)
             row.operator("rp.build_rig", text="建 FK 骨架", icon='ARMATURE_DATA')
             row.operator("rp.build_ik_rig", text="建 IK 骨架", icon='CON_ARMATURE')
@@ -630,9 +643,44 @@ class RP_PT_checks(bpy.types.Panel):
         _safe(_correct, col.box(), "权重/补正")
 
 
+# ---------------------------------------------------------------- 动作
+class RP_PT_action(bpy.types.Panel):
+    bl_label = "⑥ 动作"
+    bl_idname = "RP_PT_action"
+    bl_parent_id = "RP_PT_main"
+    bl_order = 6
+    bl_space_type = 'VIEW_3D'
+    bl_region_type = 'UI'
+    bl_category = CATEGORY
+
+    def draw(self, context):
+        sc = context.scene
+        col = self.layout.column(align=True)
+
+        box = col.box()
+        box.label(text="把外部动作搬到本骨架", icon='IMPORT')
+        row = box.row(align=True)
+        op = row.operator("rp.retarget_bake", text="★ 世界空间烘焙", icon='ACTION')
+        op.source_rig = getattr(sc, "rp_act_source", "")
+        op.use_source_range = True
+        row.prop(sc, "rp_act_source", text="")
+
+        box = col.box()
+        box.label(text="检查", icon='INFO')
+        r = box.row(align=True)
+        r.operator("rp.retarget_check", text="重定向体检", icon='VIEWZOOM')
+
+        box = col.box()
+        box.label(text="动作资产", icon='ACTION')
+        r2 = box.row(align=True)
+        r2.operator("rp.audit_actions", text="动作体检", icon='CHECKMARK')
+        o = r2.operator("rp.mark_hotspots", text="热点", icon='MESH_UVSPHERE')
+        o.action = "create"
+
+
 # ---------------------------------------------------------------- 终检
 class RP_PT_preflight(bpy.types.Panel):
-    bl_label = "终检"
+    bl_label = "⑦ 终检"
     bl_idname = "RP_PT_preflight"
     bl_parent_id = "RP_PT_main"
     bl_order = 6
@@ -652,7 +700,7 @@ class RP_PT_preflight(bpy.types.Panel):
 
 
 CLASSES = (RP_PT_main, RP_PT_model, RP_PT_body, RP_PT_face, RP_PT_rig,
-           RP_PT_checks, RP_PT_preflight)
+           RP_PT_checks, RP_PT_action, RP_PT_preflight)
 
 
 def _guard_draw(cls):
