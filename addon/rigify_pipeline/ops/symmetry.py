@@ -45,24 +45,52 @@ def symmetrize_weights(mesh_name=None, tolerance=1e-4, max_influences=4):
     for v in me.vertices:
         weights.append({gname[g.group]: g.weight for g in v.groups if g.weight > 0})
 
-    # 坐标散列：key 用"镜像后的坐标"，便于 +X 顶点找到 -X 对偶
-    def key(co):
-        return (round(-co.x, 4), round(co.y, 4), round(co.z, 4))
+    # 镜像轴：用包围盒中点（人物整体可能偏离 x=0，按 0 找会一个都配不上）
+    xs = [v.co.x for v in me.vertices]
+    cx = (min(xs) + max(xs)) * 0.5 if xs else 0.0
 
-    bucket = {}
+    # 配对：KDTree 找"镜像位置最近"的点（网格左右常差 0.1~1mm，严格相等配不上）
+    from mathutils import Vector as V
+    from mathutils.kdtree import KDTree
+    n = len(me.vertices)
+    kd = KDTree(n)
     for v in me.vertices:
-        bucket.setdefault(key(v.co), []).append(v.index)
+        kd.insert(v.co, v.index)
+    kd.balance()
 
+    # 先评估对称度：网格被烘焙过（预弯/姿态）后左右会差很多，此时镜像没有意义
+    probe = [v for v in me.vertices if (v.co.x - cx) > 0.005][:400]
+    qual = 0.0
+    if probe:
+        dists = []
+        for v in probe:
+            _co, _idx, d = kd.find(V((2 * cx - v.co.x, v.co.y, v.co.z)))
+            dists.append(d)
+        qual = sum(dists) / len(dists)
+    if qual > 0.005:                     # 平均偏差 > 5mm：左右不构成镜像
+        return {"ok": True, "mesh": mesh.name, "mirror_axis_x": round(cx, 4),
+                "pairs": 0, "centered": len([v for v in me.vertices if abs(v.co.x - cx) <= tolerance]),
+                "unpaired": len(me.vertices), "max_influences": max_influences,
+                "skipped": f"网格左右不对称（平均偏差 {qual*1000:.1f} mm）",
+                "hint": "多半是网格被预弯/姿态烘焙过；重新生成角色后再镜像",
+                "step": "mirror"}
+
+    tol = max(tolerance, qual * 3.0, 0.002)   # 容差随不对称程度放大，至少 2mm
     pairs, lone, centered = [], [], []
+    used = set()
     for v in me.vertices:
-        if abs(v.co.x) <= tolerance:
+        dx = v.co.x - cx
+        if abs(dx) <= tolerance:
             centered.append(v.index)
             continue
-        if v.co.x < 0:
-            continue                                  # 只在 +X 侧发起配对
-        cand = bucket.get((round(v.co.x, 4), round(v.co.y, 4), round(v.co.z, 4)))
-        if cand:
-            pairs.append((v.index, cand[0]))
+        if dx < 0:
+            continue                      # 只在 +侧发起
+        target = V((2 * cx - v.co.x, v.co.y, v.co.z))
+        _co, idx, dist = kd.find(target)
+        if idx is not None and dist <= tol and idx != v.index and idx not in used:
+            pairs.append((v.index, idx))
+            used.add(v.index)
+            used.add(idx)
         else:
             lone.append(v.index)
 
@@ -112,7 +140,8 @@ def symmetrize_weights(mesh_name=None, tolerance=1e-4, max_influences=4):
             if name in groups:
                 groups[name].add([vi], val / total, 'REPLACE')
 
-    return {"ok": True, "mesh": mesh.name, "pairs": len(pairs), "centered": len(centered),
+    return {"ok": True, "mesh": mesh.name, "mirror_axis_x": round(cx, 4),
+            "pairs": len(pairs), "centered": len(centered),
             "unpaired": len(lone), "max_influences": max_influences}
 
 

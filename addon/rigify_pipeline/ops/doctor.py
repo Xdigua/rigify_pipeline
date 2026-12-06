@@ -172,8 +172,54 @@ WEIGHT_CHAIN = [
 
 
 def quick_fix_weights():
-    """一键修权重：8 步权重链（幂等，可反复跑）。"""
-    return _run_steps(WEIGHT_CHAIN)
+    """一键修权重：11 步权重链（幂等，可反复跑）。返回逐步统计 + 总改动顶点数。"""
+    from .weight_step import STEPS
+    label_of = {k: v for k, v, _p in STEPS}
+
+    mesh = bpy.context.view_layer.objects.active
+    if mesh is None or mesh.type != 'MESH':
+        mesh = next((o for o in bpy.context.selected_objects if o.type == 'MESH'), None)
+    before = None
+    if mesh is not None and mesh.type == 'MESH':
+        before = [tuple(sorted((g.group, round(g.weight, 5)) for g in v.groups))
+                  for v in mesh.data.vertices]
+
+    detail = []
+    for label, tool, args in WEIGHT_CHAIN:
+        rep = dispatch.call(tool, args)
+        if not rep.get("ok"):
+            return {"ok": False, "step": label, "tool": tool,
+                    "error": rep.get("error", "未知错误"),
+                    "hint": hint_for(rep.get("error", "")), "done": [d["step"] for d in detail],
+                    "detail": detail,
+                    "where": rep.get("where") or ""}
+        res = rep.get("result") or {}
+        # 每步自己会报改了多少：优先取常见字段
+        n = None
+        for k in ("vertices_changed", "vertices_fixed", "vertices_written", "total",
+                  "pairs", "influences_stripped"):
+            if isinstance(res.get(k), int):
+                n = res[k]
+                break
+        detail.append({"step": label, "count": n,
+                       "skipped": res.get("skipped"), "result": res})
+
+    changed = None
+    if before is not None:
+        after = [tuple(sorted((g.group, round(g.weight, 5)) for g in v.groups))
+                 for v in mesh.data.vertices]
+        changed = sum(1 for a, b in zip(before, after) if a != b)
+
+    moved = sum(d["count"] or 0 for d in detail)
+    skipped = [f"{d['step']}：{d['skipped']}" for d in detail if d.get("skipped")]
+    summary = (f"11 步全过；实际改动 {changed} 个顶点" if changed is not None
+               else "11 步全过（未找到网格，无法统计改动）")
+    if skipped:
+        summary += "；跳过 " + "、".join(skipped)
+    return {"ok": True, "steps": [d["step"] for d in detail], "detail": detail,
+            "mesh": mesh.name if mesh else None,
+            "vertices_changed": changed, "steps_reported": moved,
+            "skipped": skipped, "summary": summary}
 
 
 
@@ -196,8 +242,8 @@ class RP_OT_doctor(bpy.types.Operator):
 
 class RP_OT_quick_fix_weights(bpy.types.Operator):
     bl_idname = "rp.quick_fix_weights"
-    bl_label = "一键修权重（8 步链）"
-    bl_description = "削越界→指甲→拇指→胯平衡→圆柱化→躯干平滑→关节环切→镜像；幂等可反复跑"
+    bl_label = "一键修权重（11 步链）"
+    bl_description = "11 步：削越界→指甲→拇指→胯平衡→圆柱化→躯干平滑→关节带→胯盒→膝肘→镜像→归一化；幂等可反复跑，结束时报改动顶点数"
     bl_options = {'REGISTER', 'UNDO'}
 
     def execute(self, context):
@@ -206,7 +252,7 @@ class RP_OT_quick_fix_weights(bpy.types.Operator):
         if not rep.get("ok"):
             self.report({'ERROR'}, f"第「{rep['step']}」步失败：{rep['error']}"[:200])
             return {'CANCELLED'}
-        self.report({'INFO'}, f"8 步全过：{len(rep['steps'])} 步")
+        self.report({'INFO'}, rep.get("summary", "完成"))
         return {'FINISHED'}
 
 

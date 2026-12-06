@@ -59,7 +59,7 @@ result = json.loads(bpy.context.scene["rp_last_json"])["result"]
 | `preset_delete` | `rp.preset_delete` | 删除体型预设 | name | 写 |
 | `preset_load` | `rp.preset_load` | 载入体型预设 | name | 写 |
 | `preset_save` | `rp.preset_save` | 保存体型预设 | name | 写 |
-| `quick_fix_weights` | `rp.quick_fix_weights` | 一键修权重（8 步链） | — | 写 |
+| `quick_fix_weights` | `rp.quick_fix_weights` | 一键修权重（11 步链） | — | 写 |
 | `retarget_bake` | `rp.retarget_bake` | 世界空间重定向烘焙 | source_rig, use_source_range, frame_start, frame_end | 写 |
 | `retarget_check` | `rp.retarget_check` | 重定向体检 | — | 读 |
 | `rig_audit_standard` | `rp.rig_audit_standard` | 骨架一致性检查 | armature_name | 读 |
@@ -126,7 +126,7 @@ result = json.loads(bpy.context.scene["rp_last_json"])["result"]
 | `rp.preset_delete` | 删除体型预设 | 删掉磁盘上的这个预设文件 |
 | `rp.preset_load` | 载入体型预设 | 把预设里的所有滑条写回当前场景 |
 | `rp.preset_save` | 保存体型预设 | 把当前所有体型 / 捏脸滑条存成一个 JSON 预设 |
-| `rp.quick_fix_weights` | 一键修权重（8 步链） | 削越界→指甲→拇指→胯平衡→圆柱化→躯干平滑→关节环切→镜像；幂等可反复跑 |
+| `rp.quick_fix_weights` | 一键修权重（11 步链） | 11 步：削越界→指甲→拇指→胯平衡→圆柱化→躯干平滑→关节带→胯盒→膝肘→镜像→归一化；幂等可反复跑，结束时报改动顶点数 |
 | `rp.retarget_bake` | 世界空间重定向烘焙 | 按「世界旋转增量」把源动作烘到本骨架：不受源/目标骨轴向差异影响，动作会和参考一致。会新建 RP_<源动作名> 动作 |
 | `rp.retarget_check` | 重定向体检 | 动作和参考不一致时先看这里：统计有多少骨没关键帧、源骨架单位、手臂静止角差异，并给出逐条修法 |
 | `rp.rig_audit_standard` | 骨架一致性检查 | 对照 标准 参考骨架（65 骨）报出缺骨/多骨/映射结果 |

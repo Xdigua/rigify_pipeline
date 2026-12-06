@@ -535,7 +535,9 @@ class RP_PT_rig(bpy.types.Panel):
                 else:
                     _sum = (_res or {}).get("summary")
                     _note = (_res or {}).get("note")
-                    if isinstance(_sum, dict) and _sum:
+                    if isinstance(_sum, str) and _sum:
+                        _txt = _sum[:44]
+                    elif isinstance(_sum, dict) and _sum:
                         _txt = (f"变形骨 {_sum.get('deform')} · 控制 {_sum.get('controls')}"
                                 f" · 扭转 {_sum.get('twist')}")[:44]
                     elif _note:
@@ -552,7 +554,6 @@ class RP_PT_rig(bpy.types.Panel):
 
         # —— 进阶开关（放最下面，切换它不会挤到上面的按钮）
         if adv:
-            ar = top.row(align=True)
             wr = top.row(align=True)
             wr.prop(sc, "rp_wf_fill65", text="补 65")
             wr.prop(sc, "rp_wf_prebend", text="预弯")
