@@ -1,9 +1,0 @@
-__pycache__/
-*.py[cod]
-*.blend1
-*.blend2
-*.zip
-!addon/dist/*.zip
-.DS_Store
-Thumbs.db
-*.log
