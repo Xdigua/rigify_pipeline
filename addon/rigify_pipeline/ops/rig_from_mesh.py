@@ -107,6 +107,82 @@ def _procedural_rig(mesh, name="VRM_Rig"):
     return arm
 
 
+def _template_rig(mesh, name="VRM_Rig"):
+    """临时生成一个标准人体，取它的 65 骨位置，按目标网格包围盒缩放后建骨。"""
+    from ..pipeline import make_vrm_human as MK
+    from mathutils import Matrix, Vector
+
+    before = set(bpy.data.objects)
+    rep = MK.make_vrm_human(["--pose", "a"])
+    t_rig = bpy.data.objects.get(rep.get("vrm_rig") or "")
+    t_mesh = None
+    if t_rig is not None:
+        t_mesh = next((o for o in bpy.data.objects if o.type == 'MESH' and any(
+            md.type == 'ARMATURE' and md.object is t_rig for md in o.modifiers)), None)
+    if t_rig is None or t_mesh is None:
+        return None, "临时人体生成失败"
+
+    # 模板骨（世界坐标，含父子关系）
+    bones = []
+    for b in t_rig.data.bones:
+        head = t_rig.matrix_world @ Vector(b.head_local)
+        tail = t_rig.matrix_world @ Vector(b.tail_local)
+        bones.append((b.name, head, tail, b.parent.name if b.parent else None,
+                      b.use_deform))
+
+    tco = [t_mesh.matrix_world @ v.co for v in t_mesh.data.vertices]
+    tz0, tz1 = min(c.z for c in tco), max(c.z for c in tco)
+    tx = (min(c.x for c in tco) + max(c.x for c in tco)) * 0.5
+    ty = (min(c.y for c in tco) + max(c.y for c in tco)) * 0.5
+
+    # 删掉临时人体
+    for o in list(bpy.data.objects):
+        if o not in before:
+            bpy.data.objects.remove(o, do_unlink=True)
+
+    # 目标网格包围盒
+    uco = [mesh.matrix_world @ v.co for v in mesh.data.vertices]
+    uz0, uz1 = min(c.z for c in uco), max(c.z for c in uco)
+    ux = (min(c.x for c in uco) + max(c.x for c in uco)) * 0.5
+    uy = (min(c.y for c in uco) + max(c.y for c in uco)) * 0.5
+    sc = (uz1 - uz0) / max(tz1 - tz0, 1e-6)
+
+    def fit(p):
+        return Vector((ux + (p.x - tx) * sc, uy + (p.y - ty) * sc, uz0 + (p.z - tz0) * sc))
+
+    data = bpy.data.armatures.new(name)
+    arm = bpy.data.objects.new(name, data)
+    bpy.context.scene.collection.objects.link(arm)
+    arm.matrix_world = Matrix.Identity(4)
+    bpy.context.view_layer.objects.active = arm
+    for o in bpy.context.view_layer.objects:
+        o.select_set(o is arm)
+    bpy.ops.object.mode_set(mode='EDIT')
+    eb = data.edit_bones
+    made = {}
+    for bname, head, tail, _parent, use_deform in bones:
+        b = eb.new(bname)
+        b.head = fit(head)
+        b.tail = fit(tail)
+        b.use_deform = use_deform
+        made[bname] = b
+    for bname, _h, _t, parent, _d in bones:
+        if parent and parent in made:
+            made[bname].parent = made[parent]
+    bpy.ops.object.mode_set(mode='OBJECT')
+
+    for o in bpy.context.view_layer.objects:
+        o.select_set(False)
+    mesh.select_set(True)
+    arm.select_set(True)
+    bpy.context.view_layer.objects.active = arm
+    try:
+        bpy.ops.object.parent_set(type='ARMATURE_AUTO')
+    except Exception:
+        pass
+    return arm, "模板缩放"
+
+
 def rig_from_mesh(mesh_name=None, bones65=True):
     mesh = bpy.data.objects.get(mesh_name) if mesh_name else bpy.context.view_layer.objects.active
     if mesh is None or mesh.type != 'MESH':
@@ -145,8 +221,10 @@ def rig_from_mesh(mesh_name=None, bones65=True):
     arm = None
 
     # ---- A. 试 MPFB（原始 basemesh 才可用）----
-    has_helpers = any(vg.name.startswith("help") or vg.name.startswith("joint")
-                      for vg in mesh.vertex_groups)
+    helper_idx = {vg.index for vg in mesh.vertex_groups
+                  if vg.name.startswith(("help", "joint", "Helper", "Joint"))}
+    has_helpers = bool(helper_idx) and any(
+        g.group in helper_idx for v in mesh.data.vertices for g in v.groups)
     if has_helpers:
         try:
             before = set(bpy.data.objects)
@@ -175,13 +253,19 @@ def rig_from_mesh(mesh_name=None, bones65=True):
         except Exception:
             arm = None
 
-    # ---- B. 没有 MPFB helper：不硬建（骨名对不上会让后续控制层/权重全乱）----
+    # ---- B. MPFB 不可用（helper 被删/报错）→ 用临时标准人体取骨位，按包围盒缩放 ----
     if arm is None:
-        return {"ok": False,
-                "error": "这个模型缺少 MPFB 的 helper 几何，无法按标准建骨",
-                "hint": ("请用「建模 ▸ 模式：模型 + 骨架」重新生成一次（会自带 65 骨）；"
-                         "或已有骨架时点「绑定到模型」"),
-                "steps": steps}
+        try:
+            arm, how = _template_rig(mesh, name="VRM_Rig")
+        except Exception as exc:
+            return {"ok": False, "error": f"模板建骨失败：{type(exc).__name__}",
+                    "hint": "请用「建模 ▸ 模式：模型 + 骨架」重新生成一次（自带 65 骨）",
+                    "steps": steps}
+        if arm is None:
+            return {"ok": False, "error": "这个模型无法自动建骨",
+                    "hint": "请用「建模 ▸ 模式：模型 + 骨架」重新生成一次",
+                    "steps": steps}
+        steps.append(f"模板骨架（{how}）")
 
     made65 = None
     if bones65:
