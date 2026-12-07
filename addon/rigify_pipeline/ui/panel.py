@@ -699,6 +699,63 @@ class RP_PT_checks(bpy.types.Panel):
         _safe(_correct, col.box(), "权重/补正")
 
 
+# ---------------------------------------------------------------- 细节
+class RP_PT_detail(bpy.types.Panel):
+    bl_label = "细节"
+    bl_idname = "RP_PT_detail"
+    bl_parent_id = "RP_PT_main"
+    bl_order = 7
+    bl_options = {"DEFAULT_CLOSED"}
+    bl_space_type = 'VIEW_3D'
+    bl_region_type = 'UI'
+    bl_category = CATEGORY
+
+    def draw(self, context):
+        sc = context.scene
+        col = self.layout.column(align=True)
+
+        # —— 贴合
+        box = col.box()
+        box.label(text="服装 / 头发贴合", icon='MOD_CLOTH')
+        box.label(text="先选衣服，再 Shift 选身体", icon='INFO')
+        row = box.row(align=True)
+        row.prop(sc, "rp_fit_offset", text="贴合偏移")
+        op = box.operator("rp.fit_garment", text="★ 迁移权重并绑定", icon='LINKED')
+        op.offset = sc.rp_fit_offset
+
+        # —— 表情
+        box = col.box()
+        box.label(text="表情（形态键 + 驱动）", icon='FACE_MAPS')
+        op2 = box.operator("rp.face_keys", text="★ 建表情键", icon='SHAPEKEY_DATA')
+        op2.blink_strength = sc.rp_face_blink
+        op2.mouth_drop = sc.rp_face_mouth
+        op2.smile_lift = sc.rp_face_smile
+        r = box.row(align=True)
+        r.prop(sc, "rp_face_blink", text="眨眼")
+        r.prop(sc, "rp_face_mouth", text="张嘴")
+        r.prop(sc, "rp_face_smile", text="微笑")
+        op3 = box.operator("rp.face_pose", text="应用表情", icon='CHECKMARK')
+        op3.blink = sc.rp_face_blink
+        op3.mouth = sc.rp_face_mouth
+        op3.smile = sc.rp_face_smile
+
+        # —— 原生物理
+        box = col.box()
+        box.label(text="原生刚体摆动（头发 / 裙摆）", icon='PHYSICS')
+        r2 = box.row(align=True)
+        r2.prop(sc, "rp_nat_stiffness", text="刚度")
+        r2.prop(sc, "rp_nat_damping", text="阻尼")
+        r2.prop(sc, "rp_nat_mass", text="质量")
+        r3 = box.row(align=True)
+        op4 = r3.operator("rp.physics_native", text="★ 加原生刚体", icon='RIGID_BODY')
+        op4.stiffness = sc.rp_nat_stiffness
+        op4.damping = sc.rp_nat_damping
+        op4.mass = sc.rp_nat_mass
+        op4.clear_first = True
+        r3.operator("rp.physics_native_clear", text="清除", icon='TRASH')
+
+
+
 # ---------------------------------------------------------------- 动作
 class RP_PT_action(bpy.types.Panel):
     bl_label = "动作"
@@ -714,9 +771,23 @@ class RP_PT_action(bpy.types.Panel):
         col = self.layout.column(align=True)
 
         box = col.box()
+        box.label(text="手指", icon='HAND')
+        r = box.row(align=True)
+        r.prop(sc, "rp_bake_fingers", text="含手指（4→3 压缩）")
+        r2 = box.row(align=True)
+        o1 = r2.operator("rp.finger_pose", text="展开", icon='FULLSCREEN_ENTER')
+        o1.mode = "spread"
+        o2 = r2.operator("rp.finger_pose", text="抓握", icon='FULLSCREEN_EXIT')
+        o2.mode = "grip"
+        o3 = r2.operator("rp.finger_pose", text="抓握+插帧", icon='KEYFRAME')
+        o3.mode = "grip"
+        o3.keyframe = True
+
+        box = col.box()
         box.label(text="把外部动作搬到本骨架", icon='IMPORT')
         row = box.row(align=True)
         op = row.operator("rp.retarget_bake", text="★ 世界空间烘焙", icon='ACTION')
+        op.include_fingers = getattr(sc, "rp_bake_fingers", False)
         op.source_rig = getattr(sc, "rp_act_source", "")
         op.use_source_range = True
         row.prop(sc, "rp_act_source", text="")
@@ -735,7 +806,7 @@ class RP_PT_action(bpy.types.Panel):
 
 
 CLASSES = (RP_PT_main, RP_PT_model, RP_PT_body, RP_PT_face, RP_PT_rig,
-           RP_PT_checks, RP_PT_action)
+           RP_PT_checks, RP_PT_detail, RP_PT_action)
 
 
 def _guard_draw(cls):

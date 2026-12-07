@@ -30,6 +30,9 @@ from .rig_twist import CLASSES as RIGTWIST
 from .rigify_layer import CLASSES as RIGIFY
 from .model_sources import CLASSES as MODELSRC
 from .asset_lib import CLASSES as ASSETLIB
+from .garment import CLASSES as GARMENT
+from .native_physics import CLASSES as NATIVEPHYS
+from .face_rig import CLASSES as FACERIG
 from .jointfix import CLASSES as JOINTFIX
 from .preflight_op import CLASSES as PREFLIGHT
 from .project import CLASSES as PROJECT
@@ -45,7 +48,7 @@ from .chain_weights import CLASSES as CHAINW
 from .shape_mod import CLASSES as SHAPEMOD
 from .bulge_template import CLASSES as BULGETPL
 
-CLASSES = ASSETLIB + WORKFLOW + RETARGET + RIG_LINK + RIG_FROM_MESH + RT_BAKE + RIGPOSE + RIGTWIST + RIGIFY + RIGPREP + MIXPAR + IKCTL + WEIGHTSTEP + FACEOPS + PREVIEW + PRESET + CHAIN + CHAINW + SHAPEMOD + BULGETPL + BUILDRIG + MODELSRC + JOINTFIX + CORRECTIVE + CORE + PREFLIGHT + DOCTOR + JIGGLE + VIEWTOOLS + MATERIAL + PHYSICS + REGION + SMOOTH + SPINE + SYMMETRY + MMD + WHITE + PROJECT + VRM + DISPATCH
+CLASSES = GARMENT + NATIVEPHYS + FACERIG + ASSETLIB + WORKFLOW + RETARGET + RIG_LINK + RIG_FROM_MESH + RT_BAKE + RIGPOSE + RIGTWIST + RIGIFY + RIGPREP + MIXPAR + IKCTL + WEIGHTSTEP + FACEOPS + PREVIEW + PRESET + CHAIN + CHAINW + SHAPEMOD + BULGETPL + BUILDRIG + MODELSRC + JOINTFIX + CORRECTIVE + CORE + PREFLIGHT + DOCTOR + JIGGLE + VIEWTOOLS + MATERIAL + PHYSICS + REGION + SMOOTH + SPINE + SYMMETRY + MMD + WHITE + PROJECT + VRM + DISPATCH
 
 
 def _purge_legacy():
@@ -70,7 +73,7 @@ def register():
     _purge_legacy()
     for cls in CLASSES:
         bpy.utils.register_class(cls)
-    for mod in ("viewtools", "build_rig", "vrm", "core", "weight_step", "physics", "asset_lib",
+    for mod in ("viewtools", "build_rig", "vrm", "core", "weight_step", "physics", "asset_lib", "face_rig", "native_physics", "garment",
                 "preset_ops", "chain_weights", "chain", "shape_mod", "bulge_template",
                 "ik_controls", "rig_standard", "rig_prep", "rig_pose", "workflow", "retarget", "retarget_bake"):
         try:

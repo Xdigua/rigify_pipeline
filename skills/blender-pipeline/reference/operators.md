@@ -36,9 +36,13 @@ result = json.loads(bpy.context.scene["rp_last_json"])["result"]
 | `check_deform` | `rp.check_deform` | 形变体检（一个入口） | mode, step, top | 读 |
 | `clean_white_model` | `rp.clean_white_model` | 一键白模清理 | bake_shape_keys, keep_eye_parts | 写 |
 | `doctor` | `rp.doctor` | 体检（缺什么、怎么补） | — | 读 |
+| `face_keys` | `rp.face_keys` | 建表情键 | mesh_name, blink_strength, mouth_drop, smile_lift | 写 |
 | `face_mirror` | `rp.face_mirror` | 左 → 右 同步 | — | 写 |
+| `face_pose` | `rp.face_pose` | 表情姿态 | blink, mouth, smile, keyframe | 写 |
 | `face_reset` | `rp.face_reset` | 面部全部回到 0.5 | — | 写 |
 | `finger_corrective` | `rp.finger_corrective` | 手指校正形变（建键） | mesh_name, inflate, families | 写 |
+| `finger_pose` | `rp.finger_pose` | 手指姿态 | mode, keyframe, armature_name | 写 |
+| `fit_garment` | `rp.fit_garment` | 服装/头发贴合 | offset | 写 |
 | `focus_bones` | `rp.focus_bones` | 只显示控制骨 / 变形骨 | show, armature_name | 写 |
 | `ik_switch` | `rp.ik_switch` | IK/FK 开关 | limb, side, on | 写 |
 | `init_project` | `rp.init_project` | 初始化动作工程（四段目录 + LFS） | root, dry_run | 写 |
@@ -55,6 +59,8 @@ result = json.loads(bpy.context.scene["rp_last_json"])["result"]
 | `physics_auto` | `rp.physics_auto` | 一键上刚体 | preset, group_by_part, joints, size, mass, friction, bounce, rigid_type, shape, auto_size, group, joint_stiffness, joint_taper, joint_limit_deg | 写 |
 | `physics_display` | `rp.physics_display` | 刚体批量显示 | mode, wire, in_front | 写 |
 | `physics_merge_roots` | `rp.physics_merge_roots` | 合并 MMD 根 | — | 写 |
+| `physics_native` | `rp.physics_native` | 原生刚体摆动 | stiffness, damping, mass, size, clear_first | 写 |
+| `physics_native_clear` | `rp.physics_native_clear` | 清除原生刚体 | — | 写 |
 | `physics_preview` | `rp.physics_preview` | 物理预览 | mode, frames | 写 |
 | `pose_check` | `rp.pose_check` | 姿态形状检查 | — | 读 |
 | `pose_toggle` | `rp.pose_toggle` | A/T 一键切换 | — | 写 |
@@ -109,9 +115,13 @@ result = json.loads(bpy.context.scene["rp_last_json"])["result"]
 | `rp.check_deform` | 形变体检（一个入口） | 三合一只读：static=零权重/和≠1/影响骨>4；pose=六组极限姿态边长拉伸；anim=沿动画跨帧扫热点 |
 | `rp.clean_white_model` | 一键白模清理 | 删辅助几何体 → 清材质槽 → 建哑光白材质(#EEEEEE/粗糙0.85/金属0) → 多次 Purge |
 | `rp.doctor` | 体检（缺什么、怎么补） | 10 项前置检查（含图标与参数一致性），逐条给出「缺什么 / 怎么补」；不知道哪步报错时先点这个 |
+| `rp.face_keys` | 建表情键 | 按头部区域生成 眨眼/张嘴/微笑 形态键，并接到 rp_blink / rp_mouth / rp_smile 驱动 |
 | `rp.face_mirror` | 左 → 右 同步 | 把每个左侧滑条的值复制到右侧，做左右对称的脸 |
+| `rp.face_pose` | 表情姿态 | 直接设置 rp_blink / rp_mouth / rp_smile 三个属性并插帧 |
 | `rp.face_reset` | 面部全部回到 0.5 | 把⑤ 捏脸里所有滑条重置成中性（0.5），不加载任何面部 target |
 | `rp.finger_corrective` | 手指校正形变（建键） | 给每个指关节建一个"补肉"形态键，消掉 60°~90° 弯曲时的折痕；不用 driver，摆好姿势后用「按姿势写值」一键求解 |
+| `rp.finger_pose` | 手指姿态 | 把手指摆成展开或抓握（重定向后手指错位时用） |
+| `rp.fit_garment` | 服装/头发贴合 | 把身体的权重迁移到选中的衣服/头发上，并绑到同一骨架 |
 | `rp.focus_bones` | 只显示控制骨 / 变形骨 | 一键切换显示层：摆姿势看控制杆、刷权重看变形骨；顺手开启骨架前置显示 |
 | `rp.ik_switch` | IK/FK 开关 | 把某条肢体在 IK 与 FK 之间切换（脚/手 × 左/右） |
 | `rp.init_project` | 初始化动作工程（四段目录 + LFS） | 创建 01_source/02_assets/03_work/04_export/05_docs，先写 LFS 规则再 git init |
@@ -128,6 +138,8 @@ result = json.loads(bpy.context.scene["rp_last_json"])["result"]
 | `rp.physics_auto` | 一键上刚体 | 按骨自动上刚体：形状/尺寸/质量按骨长推算，按部位分碰撞组，自动补关节并绑定到骨（可反复执行，不会叠加） |
 | `rp.physics_display` | 刚体批量显示 | 把所有刚体/关节切成线框并前置显示；再点一次隐藏（只改显示，不动物理数据） |
 | `rp.physics_merge_roots` | 合并 MMD 根 | 场景里有多个 MMD 模型根时，合并成一个（保留刚体最多的），导出才不会乱 |
+| `rp.physics_native` | 原生刚体摆动 | 给头发/裙摆骨链加 Blender 原生刚体 + 弹簧关节（不依赖 MMD） |
+| `rp.physics_native_clear` | 清除原生刚体 | 删掉原生刚体辅助物与骨骼跟随约束 |
 | `rp.physics_preview` | 物理预览 | 模拟 N 帧看头发/裙摆怎么动；可烘焙成缓存（播放更稳），也可清掉缓存重算 |
 | `rp.pose_check` | 姿态形状检查 | 量当前姿态下的包围盒/表面积变化/左右对称/离地高度，判断有没有撕扯或塌陷 |
 | `rp.pose_toggle` | A/T 一键切换 | 在 A-pose 与 T-pose 之间一键切换；自动把结果烘焙进静止姿态，并重建 IK 控制层（控制器不会错位） |

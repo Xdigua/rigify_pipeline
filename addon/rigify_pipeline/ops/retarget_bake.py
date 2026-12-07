@@ -20,6 +20,20 @@ from .ik_controls import _pick_armature, find_role
 _KEEP_LOC = ("hips", "root")
 
 
+def _finger_tip_extra(src):
+    """目标远节 ← 源第 3 节；若源有第 4 节，记下来当补充弯曲。"""
+    from .bone_map import _role_of, _target_for
+    extra = {}
+    for b in src.data.bones:
+        role, side, idx = _role_of(b.name)
+        if role not in ("index", "middle", "ring", "pinky", "thumb") or idx != 4:
+            continue
+        base = b.name[:-1] + "3"
+        if base in src.data.bones:
+            extra[b.name[:-1] + "3"] = b.name
+    return extra
+
+
 def _pairs(arm, src, include_fingers=False):
     """纯按角色/命名配对（不依赖任何外部插件的映射表）。"""
     from .bone_map import _role_of, _target_for
@@ -111,6 +125,12 @@ def bake(armature_name=None, source_rig=None, frame_start=None, frame_end=None,
             rest_dir_s[_s] = ((src.matrix_world.to_3x3() @ b.matrix_local.to_3x3())
                               @ Vector((0, 1, 0))).normalized()
     rest_src_rot = {s: _rest_world_rot(src, s) for s, _t in pairs}
+    finger_extra = _finger_tip_extra(src) if include_fingers else {}
+    extra_of = {}
+    for s_name, t_name in pairs:
+        e = finger_extra.get(s_name)
+        if e:
+            extra_of[t_name] = (s_name, e)
     rest_h = {n: rest[n].to_translation() for n in targets}
 
     name = action_name or f"RP_{sact.name}"
@@ -176,6 +196,15 @@ def bake(armature_name=None, source_rig=None, frame_start=None, frame_end=None,
             if pose_dir.length < 1e-8:
                 continue
             pose_dir.normalize()
+            # 远节：把源第 4 节的朝向也混一半进来（4 节 → 3 节的压缩）
+            ex = extra_of.get(t)
+            if ex:
+                pb_e = src.pose.bones.get(ex[1])
+                if pb_e is not None:
+                    d2 = (src.matrix_world.to_3x3() @ (Vector(pb_e.tail) - Vector(pb_e.head)))
+                    if d2.length > 1e-8:
+                        d2.normalize()
+                        pose_dir = (pose_dir + d2).normalized()
             delta_of[t] = rest_dir_t[t].rotation_difference(pose_dir)
 
         for t in targets:
@@ -260,7 +289,62 @@ class RP_OT_retarget_bake(bpy.types.Operator):
         return {'FINISHED'}
 
 
-CLASSES = (RP_OT_retarget_bake,)
+def apply_finger_pose(armature_name=None, mode="grip", keyframe=False, curl_deg=None):
+    """把手指摆成 展开 / 抓握。用于重定向后手指错位时的兜底。"""
+    arm = _pick_armature(armature_name)
+    if arm is None:
+        return {"ok": False, "error": "没找到骨架"}
+    mode = (mode or "grip").lower()
+    if curl_deg is None:
+        curl_deg = 12.0 if mode in ("spread", "open", "展开") else 62.0
+    import math
+    rad = math.radians(curl_deg)
+    # 手指弯曲方向：绕骨的本地 X 轴（Blender 里手指朝 +Y，弯曲在 Z 方向）
+    axis = Vector((0.0, 0.0, 1.0)) if mode in ("grip", "fist", "抓握") else Vector((0.0, 0.0, -1.0))
+    from mathutils import Quaternion
+    q = Quaternion(axis, rad)
+    touched = 0
+    for pb in arm.pose.bones:
+        n = pb.name.lower()
+        if not any(k in n for k in ("index", "middle", "ring", "pinky", "thumb")):
+            continue
+        if n.startswith(("fk_", "ctrl_", "ik_", "pole_")):
+            continue
+        pb.rotation_mode = 'QUATERNION'
+        pb.rotation_quaternion = q
+        touched += 1
+        if keyframe:
+            pb.keyframe_insert("rotation_quaternion", frame=bpy.context.scene.frame_current,
+                               group=pb.name)
+    label = "展开" if mode in ("spread", "open", "展开") else "抓握"
+    return {"ok": True, "armature": arm.name, "bones": touched, "mode": label,
+            "curl_deg": curl_deg, "keyframed": bool(keyframe),
+            "summary": f"{arm.name}：{touched} 根手指骨 → {label}（{curl_deg:.0f}°）"
+                       + ("，已插帧" if keyframe else "")}
+
+
+class RP_OT_finger_pose(bpy.types.Operator):
+    bl_idname = "rp.finger_pose"
+    bl_label = "手指姿态"
+    bl_description = "把手指摆成展开或抓握（重定向后手指错位时用）"
+    bl_options = {'REGISTER', 'UNDO'}
+
+    mode: bpy.props.EnumProperty(name="姿态", items=[
+        ("grip", "抓握", "手指弯曲成握持"), ("spread", "展开", "手指伸直张开")], default="grip")
+    keyframe: bpy.props.BoolProperty(name="插入关键帧", default=False)
+    armature_name: bpy.props.StringProperty(name="骨架", default="")
+
+    def execute(self, context):
+        rep = apply_finger_pose(self.armature_name or None, self.mode, self.keyframe)
+        store(rep)
+        if not rep.get("ok"):
+            self.report({'ERROR'}, rep.get("error", "失败"))
+            return {'CANCELLED'}
+        self.report({'INFO'}, rep["summary"])
+        return {'FINISHED'}
+
+
+CLASSES = (RP_OT_retarget_bake, RP_OT_finger_pose)
 
 def _src_items(self, context):
     items = [(o.name, o.name, "") for o in bpy.data.objects if o.type == 'ARMATURE']
@@ -268,6 +352,8 @@ def _src_items(self, context):
 
 
 def register_props():
+    bpy.types.Scene.rp_bake_fingers = bpy.props.BoolProperty(
+        name="含手指", default=True, description="重定向时包含手指（4 节 → 3 节压缩）")
     bpy.types.Scene.rp_act_source = bpy.props.EnumProperty(
         name="源骨架", items=_src_items,
         description="把哪个骨架的动作搬到当前骨架")
