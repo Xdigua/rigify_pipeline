@@ -70,8 +70,7 @@ def bake(armature_name=None, source_rig=None, frame_start=None, frame_end=None,
 
     # 源骨架若挂的是"已重定向"的动作（*_remap），换成同场景里原始的 Mixamo 骨架
     switched = ""
-    if str(src.animation_data.action.name).endswith(("_remap", ".001", ".002")) or \
-            "_remap" in str(src.animation_data.action.name):
+    if "_remap" in str(src.animation_data.action.name):
         for o in bpy.data.objects:
             if o is src or o.type != 'ARMATURE' or not o.animation_data or not o.animation_data.action:
                 continue

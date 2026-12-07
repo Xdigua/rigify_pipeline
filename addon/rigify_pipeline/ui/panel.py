@@ -130,6 +130,14 @@ class RP_PT_model(bpy.types.Panel):
             box.prop(sc, "rp_model_source", text="来源")
             if sc.rp_model_source == "asset":
                 box.prop(sc, "rp_asset_path", text=".blend")
+                r = box.row(align=True)
+                r.operator("rp.asset_list", text="列出对象", icon='VIEWZOOM')
+                n = len(__import__("json").loads(sc.get("rp_asset_names") or "[]"))
+                r.label(text=(f"{n} 个对象" if n else "未列出"))
+                box.prop(sc, "rp_asset_pick", text="对象")
+                r2 = box.row(align=True)
+                r2.operator("rp.asset_import", text="导入选中", icon='IMPORT')
+                r2.operator("rp.asset_import_all", text="全部导入", icon='DUPLICATE')
             box.prop(sc, "rp_model_mode", text="模式")
             box.operator("rp.model_sources", text="列出可用来源", icon='FILEBROWSER')
 
