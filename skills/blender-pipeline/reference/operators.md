@@ -85,6 +85,7 @@ result = json.loads(bpy.context.scene["rp_last_json"])["result"]
 | `rig_rigify_layer` | `rp.rig_rigify_layer` | 接 Rigify 控件层 | keep_original, rebind, fingers | 写 |
 | `rig_twist` | `rp.rig_twist` | 加扭转骨 | influence, split | 写 |
 | `rig_unmute` | `rp.rig_unmute` | 解冻控制层 | armature_name | 写 |
+| `smooth_hand_weights` | `rp.smooth_hand_weights` | 手部权重平滑 | mesh_name, iterations, factor, reach, dry_run, bones | 写 |
 | `split_materials` | `rp.split_materials` | 按区域拆材质（face/body/hand） | mesh_name, head_z, hand_x | 写 |
 | `stress_pose` | `rp.stress_pose` | 极限姿态压力测试 | — | 读 |
 | `update_finger_corrective` | `rp.update_finger_corrective` | 按姿势写校正值 | mesh_name, strength, max_angle | 写 |
@@ -168,6 +169,7 @@ result = json.loads(bpy.context.scene["rp_last_json"])["result"]
 | `rp.rig_rigify_layer` | 接 Rigify 控件层 | 生成 Rigify 标准元骨架并对齐到当前角色尺寸，跑 Rigify 生成控件层，再把网格权重就近改名挂到 Rigify 的 DEF 骨上 |
 | `rp.rig_twist` | 加扭转骨 | 为上臂与大腿各加一根扭转骨（对半承接父骨权重，随前臂/小腿转一半），防止极端姿势体积塌陷 |
 | `rp.rig_unmute` | 解冻控制层 | 把所有被静音的约束恢复（烘焙后手柄不动时点这个） |
+| `rp.smooth_hand_weights` | 手部权重平滑 | 手掌/手指权重按网格邻接平滑，修指蹼尖刺 |
 | `rp.split_materials` | 按区域拆材质（face/body/hand） | 把人体网格按坐标拆成三个材质槽并填 MMD 字段；VRM/PMX 都不再是白模 |
 | `rp.stress_pose` | 极限姿态压力测试 | 只读（会临时摆姿并还原）：六组极限姿态下的边长拉伸上限，>1.45 判失败 |
 | `rp.update_finger_corrective` | 按姿势写校正值 | 读当前手指关节角度，把每个校正形态键的值写进去（可再烘进动作） |

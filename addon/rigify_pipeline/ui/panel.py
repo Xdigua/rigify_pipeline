@@ -684,6 +684,7 @@ class RP_PT_checks(bpy.types.Panel):
             o3.step = "prune"
             box.operator("rp.prune_weights", text="清远距离权重（修泄漏）", icon='BRUSH_DATA')
             box.operator("rp.merge_pad_weights", text="合并补位骨权重（修指尖）", icon='AUTOMERGE_OFF')
+            box.operator("rp.smooth_hand_weights", text="手部权重平滑（修指蹼）", icon='MOD_SMOOTH')
 
         def _chain_w(box):
             box.operator("rp.chain_weights", text="★ 刷骨链权重（头发/裙摆）",

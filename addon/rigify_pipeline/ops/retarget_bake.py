@@ -363,36 +363,100 @@ class RP_OT_retarget_bake(bpy.types.Operator):
 
 
 def apply_finger_pose(armature_name=None, mode="grip", keyframe=False, curl_deg=None):
-    """把手指摆成 展开 / 抓握。用于重定向后手指错位时的兜底。"""
+    """把手指摆成 展开 / 抓握（按关节分级 + 自动找弯曲轴）。"""
     arm = _pick_armature(armature_name)
     if arm is None:
         return {"ok": False, "error": "没找到骨架"}
-    mode = (mode or "grip").lower()
-    if curl_deg is None:
-        curl_deg = 12.0 if mode in ("spread", "open", "展开") else 62.0
     import math
-    rad = math.radians(curl_deg)
-    # 手指弯曲方向：绕骨的本地 X 轴（Blender 里手指朝 +Y，弯曲在 Z 方向）
-    axis = Vector((0.0, 0.0, 1.0)) if mode in ("grip", "fist", "抓握") else Vector((0.0, 0.0, -1.0))
-    from mathutils import Quaternion
-    q = Quaternion(axis, rad)
-    touched = 0
+    from mathutils import Quaternion, Vector
+
+    mode = (mode or "grip").lower()
+    grip = mode not in ("spread", "open", "展开")
+
+    # 手指链：按 (side, finger) 分组，按骨名长度排序（近节→远节）
+    chains = {}
     for pb in arm.pose.bones:
-        n = pb.name.lower()
-        if not any(k in n for k in ("index", "middle", "ring", "pinky", "thumb")):
+        n = pb.name
+        low = n.lower()
+        if not any(k in low for k in ("index", "middle", "ring", "little", "pinky", "thumb")):
             continue
-        if n.startswith(("fk_", "ctrl_", "ik_", "pole_")):
+        if low.startswith(("fk_", "ctrl_", "ik_", "pole_")):
             continue
-        pb.rotation_mode = 'QUATERNION'
-        pb.rotation_quaternion = q
-        touched += 1
+        side = "L" if (low.endswith(".l") or "left" in low) else "R"
+        for finger in ("thumb", "index", "middle", "ring", "little", "pinky"):
+            if finger in low:
+                chains.setdefault((side, finger), []).append(pb)
+                break
+    if not chains:
+        return {"ok": False, "error": "没找到手指骨", "hint": "确认骨架有 VRM/MMD 手指骨"}
+
+    def order(chain):
+        # 由骨链深度排序（父在前）
+        def depth(pb):
+            d, b = 0, pb.bone
+            while b.parent:
+                d += 1
+                b = b.parent
+            return d
+        return sorted(chain, key=depth)
+
+    # 每个关节的角度（抓握）；展开时全部接近 0
+    def angles_for(finger, count):
+        if not grip:
+            return [math.radians(4)] * count
+        if finger == "thumb":
+            base = [15, 25, 20, 15]
+        else:
+            base = [45, 70, 55, 40]
+        out = [math.radians(base[min(i, len(base) - 1)]) for i in range(count)]
+        if curl_deg is not None:                      # 用户指定总弯曲度，按比例缩放
+            total = sum(out) or 1.0
+            k = math.radians(curl_deg) / total
+            out = [a * k for a in out]
+        return out
+
+    # 试方向：让指尖更靠近手腕的那一侧
+    def tip_of(chain):
+        pb = chain[-1]
+        ev = arm.evaluated_get(bpy.context.evaluated_depsgraph_get())
+        return arm.matrix_world @ ev.pose.bones[pb.name].tail
+
+    touched = 0
+    detail = {}
+    for (side, finger), chain in chains.items():
+        chain = order(chain)
+        if not chain:
+            continue
+        hand = arm.pose.bones.get(f"Hand.{side}")
+        wrist = (arm.matrix_world @ hand.head) if hand else None
+
+        def apply_sign(sign):
+            for pb, ang in zip(chain, angles_for(finger, len(chain))):
+                pb.rotation_mode = 'QUATERNION'
+                pb.rotation_quaternion = Quaternion((1.0, 0.0, 0.0), sign * ang)
+            bpy.context.view_layer.update()
+
+        best = None
+        if wrist is not None and grip:
+            for sign in (1.0, -1.0):
+                apply_sign(sign)
+                d = (tip_of(chain) - wrist).length
+                if best is None or d < best[0]:
+                    best = (d, sign)
+            apply_sign(best[1])
+            detail[f"{finger}.{side}"] = round(best[0], 3)
+        else:
+            apply_sign(1.0)
+        touched += len(chain)
         if keyframe:
-            pb.keyframe_insert("rotation_quaternion", frame=bpy.context.scene.frame_current,
-                               group=pb.name)
-    label = "展开" if mode in ("spread", "open", "展开") else "抓握"
+            for pb in chain:
+                pb.keyframe_insert("rotation_quaternion",
+                                   frame=bpy.context.scene.frame_current, group=pb.name)
+
+    label = "抓握" if grip else "展开"
     return {"ok": True, "armature": arm.name, "bones": touched, "mode": label,
-            "curl_deg": curl_deg, "keyframed": bool(keyframe),
-            "summary": f"{arm.name}：{touched} 根手指骨 → {label}（{curl_deg:.0f}°）"
+            "chains": len(chains), "tip_dist": detail, "keyframed": bool(keyframe),
+            "summary": f"{arm.name}：{touched} 根手指骨（{len(chains)} 条链）→ {label}"
                        + ("，已插帧" if keyframe else "")}
 
 
