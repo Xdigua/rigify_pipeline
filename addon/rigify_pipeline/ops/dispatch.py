@@ -27,6 +27,7 @@ TOOLS = {
     "physics_native_clear": ("rp.physics_native_clear", (), "write"),
     "face_keys": ("rp.face_keys", ("mesh_name", "blink_strength", "mouth_drop", "smile_lift"), "write"),
     "face_pose": ("rp.face_pose", ("blink", "mouth", "smile", "keyframe"), "write"),
+    "control_visible": ("rp.control_visible", ("mode", "xray", "set_xray"), "write"),
     "finger_pose": ("rp.finger_pose", ("mode", "keyframe", "armature_name"), "write"),
     "audit_actions": ("rp.audit_actions", (), "read"),
     "face_reset": ("rp.face_reset", (), "write"),

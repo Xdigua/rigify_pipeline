@@ -422,6 +422,9 @@ class RP_PT_rig(bpy.types.Panel):
                     op2.limb = limb
                     op2.side = side
                     op2.on = True
+            rv = box.row(align=True)
+            rv.operator("rp.control_visible", text="显示手柄", icon='HIDE_OFF').mode = 'show'
+            rv.operator("rp.control_visible", text="隐藏手柄", icon='HIDE_ON').mode = 'hide'
             op = box.operator("rp.build_ik_rig", text="★ 建 IK 控制骨架", icon='CON_ARMATURE')
             op.foot_ik = sc.rp_ik_foot
             op.hand_ik = sc.rp_ik_hand
