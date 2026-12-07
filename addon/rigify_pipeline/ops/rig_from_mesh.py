@@ -25,6 +25,16 @@ def _procedural_rig(mesh, name="VRM_Rig"):
     (x0, x1), (y0, y1), (z0, z1) = _bbox(mesh)
     cx, cy = (x0 + x1) * 0.5, (y0 + y1) * 0.5
     H = z1 - z0
+    # 面向判定：脚（最低 8% 高度的点）往哪边伸，人就是朝哪边。Blender 里通常朝 -Y。
+    co_all = [(mesh.matrix_world @ v.co) for v in mesh.data.vertices]
+    feet = [c for c in co_all if c.z < z0 + 0.08 * H]
+    if feet:
+        toe_y = sum(c.y for c in feet) / len(feet)
+        facing = 1.0 if toe_y > cy else -1.0      # +1: 朝 +Y；-1: 朝 -Y
+    else:
+        facing = -1.0
+    # 人朝 -Y 时，其左手在 +X；朝 +Y 时左手在 -X
+    left_sign = 1.0 if facing < 0 else -1.0
     half = max(abs(x1 - cx), abs(x0 - cx))
     # 手腕/指尖：取最外侧那一小撮点的实际位置
     co = [(mesh.matrix_world @ v.co) for v in mesh.data.vertices]
@@ -64,7 +74,7 @@ def _procedural_rig(mesh, name="VRM_Rig"):
     mk("Neck", (cx, cy, z0 + 0.80 * H), (cx, cy, z0 + 0.87 * H), "UpperChest")
     mk("Head", (cx, cy, z0 + 0.87 * H), (cx, cy, z0 + 0.99 * H), "Neck")
     mk("HeadTop_End", (cx, cy, z0 + 0.99 * H), (cx, cy, z1), "Head")
-    for sgn, side in ((1, "L"), (-1, "R")):
+    for sgn, side in ((left_sign, "L"), (-left_sign, "R")):
         mk(f"Shoulder.{side}", (cx + sgn * sh_x * 0.4, cy, z_sh),
            (cx + sgn * sh_x, cy, z_sh), "UpperChest")
         mk(f"UpperArm.{side}", (cx + sgn * sh_x, cy, z_sh),
@@ -78,8 +88,8 @@ def _procedural_rig(mesh, name="VRM_Rig"):
         mk(f"LowerLeg.{side}", (cx + sgn * hip_x, cy, z_knee),
            (cx + sgn * hip_x, cy, z_ankle), f"UpperLeg.{side}")
         mk(f"Foot.{side}", (cx + sgn * hip_x, cy, z_ankle),
-           (cx + sgn * hip_x, cy + 0.06 * H, z0 + 0.012 * H), f"LowerLeg.{side}")
-        mk(f"Toes.{side}", (cx + sgn * hip_x, cy + 0.06 * H, z0 + 0.012 * H),
+           (cx + sgn * hip_x, cy - facing * -0.06 * H, z0 + 0.012 * H), f"LowerLeg.{side}")
+        mk(f"Toes.{side}", (cx + sgn * hip_x, cy - facing * -0.06 * H, z0 + 0.012 * H),
            (cx + sgn * hip_x, cy + 0.11 * H, z0 + 0.008 * H), f"Foot.{side}")
 
     bpy.ops.object.mode_set(mode='OBJECT')
@@ -110,6 +120,27 @@ def rig_from_mesh(mesh_name=None, bones65=True):
     from mathutils import Matrix
 
     activate(mesh)
+
+    # 已经绑着骨架就别再造一根（否则网格会挂多个修改器，双重变形 → 看起来"反了"）
+    bound = [md.object for md in mesh.modifiers
+             if md.type == 'ARMATURE' and md.object is not None]
+    good = [a for a in bound if sum(1 for b in a.data.bones if b.use_deform) >= 40]
+    if good:
+        keep = good[0]
+        for md in list(mesh.modifiers):
+            if md.type == 'ARMATURE' and md.object is not keep:
+                mesh.modifiers.remove(md)
+        return {"ok": True, "armature": keep.name, "mesh": mesh.name,
+                "steps": ["已有骨架，直接复用"],
+                "bones": len(keep.data.bones),
+                "summary": f"{mesh.name} 已经绑在 {keep.name}（{len(keep.data.bones)} 骨），"
+                           f"未重复建骨架；已清掉多余修改器"}
+
+    # 清掉残缺/空的骨架修改器，避免残留
+    for md in list(mesh.modifiers):
+        if md.type == 'ARMATURE':
+            mesh.modifiers.remove(md)
+
     steps = []
     arm = None
 
@@ -144,12 +175,13 @@ def rig_from_mesh(mesh_name=None, bones65=True):
         except Exception:
             arm = None
 
-    # ---- B. 比例法（任何人体网格都能用）----
+    # ---- B. 没有 MPFB helper：不硬建（骨名对不上会让后续控制层/权重全乱）----
     if arm is None:
-        steps.append("比例法建骨架")
-        arm = _procedural_rig(mesh, name="VRM_Rig")
-        steps.append("自动权重")
-        steps.append("绑定 %s → %s" % (mesh.name, arm.name))
+        return {"ok": False,
+                "error": "这个模型缺少 MPFB 的 helper 几何，无法按标准建骨",
+                "hint": ("请用「建模 ▸ 模式：模型 + 骨架」重新生成一次（会自带 65 骨）；"
+                         "或已有骨架时点「绑定到模型」"),
+                "steps": steps}
 
     made65 = None
     if bones65:

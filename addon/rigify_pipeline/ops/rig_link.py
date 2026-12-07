@@ -186,8 +186,19 @@ def switch_mode(mode="ik", armature_name=None, build_missing=True):
     arm = pick_armature()
     if armature_name:
         arm = bpy.data.objects.get(armature_name) or arm
+    # 多根骨架时：优先选"网格正在用的那根"，否则切换会作用到错骨架
+    if armature_name is None:
+        act = bpy.context.view_layer.objects.active
+        mesh = act if (act is not None and act.type == 'MESH') else next(
+            (o for o in bpy.context.selected_objects if o.type == 'MESH'), None)
+        if mesh is not None:
+            used = [md.object for md in mesh.modifiers
+                    if md.type == 'ARMATURE' and md.object is not None]
+            if used:
+                arm = used[0]
     if arm is None or arm.type != 'ARMATURE':
-        return {"ok": False, "error": "没找到骨架"}
+        return {"ok": False, "error": "没找到骨架",
+                "hint": "先选中骨架或它绑定的网格"}
     mode = str(mode).lower()
     if mode not in ("ik", "fk"):
         return {"ok": False, "error": f"mode 只能是 ik / fk（收到 {mode}）"}
@@ -200,7 +211,8 @@ def switch_mode(mode="ik", armature_name=None, build_missing=True):
         made.append("IK 控制层")
         ik_bones = _layer_bones(arm, IK_PREFIXES)
     if build_missing and mode == "fk" and not fk_bones:
-        build_rig.build(arm.name, force=True)
+        # 明确用标准规模（28 根控制骨），别沿用面板里的小规模
+        build_rig.build(arm.name, tier="standard", force=True)
         made.append("FK 控制层")
         fk_bones = _layer_bones(arm, FK_PREFIXES)
     if not fk_bones and not ik_bones:
