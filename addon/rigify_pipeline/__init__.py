@@ -22,10 +22,10 @@
 bl_info = {
     "name": "Rigify Pipeline Toolkit（管线工具箱）",
     "author": "DH_Plugin",
-    "version": (1, 13, 0),
+    "version": (1, 20, 0),
     "blender": (4, 0, 0),
     "location": "3D 视图 > 侧栏 > 管线",
-    "description": "建模→绑定→体检→终检→交付 五段式管线：VRM 人形骨 / MMD 标准骨 / 控制器 / 权重迁移 / 导出防呆 / 许可 sidecar",
+    "description": "角色产线工具箱：MPFB 人体 / 体型捏脸 / 75 骨 VRM 骨架 / IK·FK 控制层 / 权重体检与一键修复 / 服装贴合 / 表情形态键 / 抓握·展开 / 原生物理 / 终检",
     "category": "Pipeline",
 }
 

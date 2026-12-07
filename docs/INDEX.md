@@ -34,7 +34,6 @@
 | 文档 | 用途 |
 |---|---|
 | [Blender动作层卡](Blender动作层卡.md) | 动作层、导出前检查 |
-| [动作方案](动作方案.md) | **外部动作绑定 + 同一模型多动作** |
 | [retarget](../blender-skills/local/blender-pipeline/reference/retarget.md) | 动作重定向细则（世界空间烘焙）|
 
 ## 五、验收与排错
