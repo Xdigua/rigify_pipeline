@@ -153,31 +153,7 @@ class RP_OT_focus_bones(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class RP_OT_mark_hotspots(bpy.types.Operator):
-    bl_idname = "rp.mark_hotspots"
-    bl_label = "标出权重热点"
-    bl_description = "按 docs/checks/weights_hotspots.csv 在对应顶点建红球（名字带顶点号），便于手刷"
-    bl_options = {'REGISTER', 'UNDO'}
-
-    action: bpy.props.EnumProperty(name="操作", items=[("create", "建红球", ""), ("clear", "清除红球", "")],
-                                   default="create")
-    csv_path: bpy.props.StringProperty(name="热点表", default="")
-    mesh_name: bpy.props.StringProperty(name="网格名", default="")
-
-    def execute(self, context):
-        rep = mark_hotspots(self.action, self.csv_path or None, mesh_name=self.mesh_name or None)
-        store(rep)
-        if not rep.get("ok"):
-            self.report({'ERROR'}, rep.get("error", "标记失败"))
-            return {'CANCELLED'}
-        n = rep.get("created", rep.get("removed", 0))
-        self.report({'INFO'}, f"热点球 {n} 个（{self.action}）")
-        return {'FINISHED'}
-
-
-CLASSES = (RP_OT_focus_bones, RP_OT_mark_hotspots)
-
-
+CLASSES = (RP_OT_focus_bones,)
 # ---------------------------------------------------------------------------
 # 面板「显示」改成下拉选项（不再用两个按钮）
 # ---------------------------------------------------------------------------

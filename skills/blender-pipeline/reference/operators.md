@@ -21,7 +21,6 @@ result = json.loads(bpy.context.scene["rp_last_json"])["result"]
 | `asset_import_all` | `rp.asset_import_all` | 全部导入 | — | 写 |
 | `asset_list` | `rp.asset_list` | 列出对象 | blend_path | 读 |
 | `asset_objects` | `rp.asset_objects` | 列出资产对象 | blend_path | 读 |
-| `audit_actions` | `rp.audit_actions` | 动作清单体检 | — | 读 |
 | `audit_weights` | `rp.audit_weights` | 权重体检 | — | 读 |
 | `bind_rig` | `rp.bind_rig` | 绑定到模型 | mesh_name, auto_weight | 写 |
 | `build_ik_rig` | `rp.build_ik_rig` | 建 IK 控制骨架 | armature_name, foot_ik, hand_ik, spine_controls, widgets, clear | 写 |
@@ -42,7 +41,7 @@ result = json.loads(bpy.context.scene["rp_last_json"])["result"]
 | `face_pose` | `rp.face_pose` | 表情姿态 | blink, mouth, smile, keyframe | 写 |
 | `face_reset` | `rp.face_reset` | 面部全部回到 0.5 | — | 写 |
 | `finger_corrective` | `rp.finger_corrective` | 手指校正形变（建键） | mesh_name, inflate, families | 写 |
-| `finger_pose` | `rp.finger_pose` | 手指姿态 | mode, keyframe, target, in_place, armature_name | 写 |
+| `finger_pose` | `rp.finger_pose` | 手指姿态 | mode, keyframe, armature_name | 写 |
 | `fit_garment` | `rp.fit_garment` | 服装/头发贴合 | offset | 写 |
 | `focus_bones` | `rp.focus_bones` | 只显示控制骨 / 变形骨 | show, armature_name | 写 |
 | `ik_switch` | `rp.ik_switch` | IK/FK 开关 | limb, side, on | 写 |
@@ -53,7 +52,6 @@ result = json.loads(bpy.context.scene["rp_last_json"])["result"]
 | `make_bone_chain` | `rp.make_bone_chain` | 建骨链（头发/裙摆） | segments, length_factor, direction, custom_vec, prefix, add_physics, mass, angular_damping, size, group, clear_physics, joint_stiffness, joint_taper, mirror, armature_name | 写 |
 | `make_mmd_model` | `rp.make_mmd_model` | 转 MMD 标准骨 | armature_name | 写 |
 | `make_vrm_human` | `rp.make_vrm_human` | 生成人体 | mode, source, gender, muscle, weight, height, age, race, cupsize, muscle_torso, muscle_arm, muscle_leg, butt, bust, asset_path, asset_object, pose, bones65 | 写 |
-| `mark_hotspots` | `rp.mark_hotspots` | 标出权重热点 | action, csv_path, mesh_name | 写 |
 | `merge_pad_weights` | `rp.merge_pad_weights` | 合并补位骨权重 | mesh_name, dry_run | 写 |
 | `model_sources` | `rp.model_sources` | 列出模型来源 | — | 读 |
 | `pack_and_clean` | `rp.pack_and_clean` | 打包贴图并清理 | — | 写 |
@@ -73,8 +71,6 @@ result = json.loads(bpy.context.scene["rp_last_json"])["result"]
 | `preset_save` | `rp.preset_save` | 保存体型预设 | name | 写 |
 | `prune_weights` | `rp.prune_weights` | 清远距离权重 | mesh_name, bone_ratio, height_ratio, dry_run | 写 |
 | `quick_fix_weights` | `rp.quick_fix_weights` | 一键修权重（11 步链） | — | 写 |
-| `retarget_bake` | `rp.retarget_bake` | 世界空间重定向烘焙 | source_rig, use_source_range, frame_start, frame_end | 写 |
-| `retarget_check` | `rp.retarget_check` | 重定向体检 | — | 读 |
 | `rig_audit_standard` | `rp.rig_audit_standard` | 骨架一致性检查 | armature_name | 读 |
 | `rig_fix_standard` | `rp.rig_fix_standard` | 补齐到 65 骨 | rename | 写 |
 | `rig_from_mesh` | `rp.rig_from_mesh` | 给模型建骨架 | mesh_name, bones65 | 写 |
@@ -104,7 +100,6 @@ result = json.loads(bpy.context.scene["rp_last_json"])["result"]
 | `rp.asset_import_all` | 全部导入 | 把所选 .blend 里的所有网格导入到新集合（资产包一次带走） |
 | `rp.asset_list` | 列出对象 | 读取所选 .blend，把所有对象名装进下拉（之后可直接选着导入） |
 | `rp.asset_objects` | 列出资产对象 | 只读：列出一个 .blend 资产文件里的对象名（挑好再填进「对象名」） |
-| `rp.audit_actions` | 动作清单体检 | 只读：动作命名、帧范围、循环接缝、NLA 归档情况 |
 | `rp.audit_weights` | 权重体检 | 只读：零权重顶点、权重和≠1、影响骨>4、非骨骼组、空变形骨 |
 | `rp.bind_rig` | 绑定到模型 | 把当前骨架绑到网格：加/换 ARMATURE 修改器、父级设为骨架、补齐 65 个顶点组、删掉非骨骼组；没有权重时可自动刷 |
 | `rp.build_ik_rig` | 建 IK 控制骨架 | 参照 标准 骨架的角色命名，建 Root/Hips/躯干/头 + 脚 IK + 膝盖极向（可选手 IK），带可视手柄，编入「控制/机构」骨集合 |
@@ -126,7 +121,7 @@ result = json.loads(bpy.context.scene["rp_last_json"])["result"]
 | `rp.face_pose` | 表情姿态 | 直接设置 rp_blink / rp_mouth / rp_smile 三个属性并插帧 |
 | `rp.face_reset` | 面部全部回到 0.5 | 把⑤ 捏脸里所有滑条重置成中性（0.5），不加载任何面部 target |
 | `rp.finger_corrective` | 手指校正形变（建键） | 给每个指关节建一个"补肉"形态键，消掉 60°~90° 弯曲时的折痕；不用 driver，摆好姿势后用「按姿势写值」一键求解 |
-| `rp.finger_pose` | 手指姿态 | 把手指摆成展开或抓握（重定向后手指错位时用） |
+| `rp.finger_pose` | 手指姿态 | 把手指摆成抓握或展开 |
 | `rp.fit_garment` | 服装/头发贴合 | 把身体的权重迁移到选中的衣服/头发上，并绑到同一骨架 |
 | `rp.focus_bones` | 只显示控制骨 / 变形骨 | 一键切换显示层：摆姿势看控制杆、刷权重看变形骨；顺手开启骨架前置显示 |
 | `rp.ik_switch` | IK/FK 开关 | 把某条肢体在 IK 与 FK 之间切换（脚/手 × 左/右） |
@@ -137,7 +132,6 @@ result = json.loads(bpy.context.scene["rp_last_json"])["result"]
 | `rp.make_bone_chain` | 建骨链（头发/裙摆） | 从选中骨尾部继续长出新骨（可多节），可选一键挂刚体+关节；方向可选沿原骨 / 竖直向下 / 自定义 |
 | `rp.make_mmd_model` | 转 MMD 标准骨 | 把 VRM 骨架改名成 MMD 标准骨（日文）、补 全ての親/センター 与腿部 IK、删掉控制器骨（只转骨，不导出；导出请用 Blender 自带 File > Export） |
 | `rp.make_vrm_human` | 生成人体 | 两档：①只建模型（干净网格，不建骨架/不做 VRM）②模型 + VRM 骨架（52 骨、迁权重、映射人形骨） |
-| `rp.mark_hotspots` | 标出权重热点 | 按 docs/checks/weights_hotspots.csv 在对应顶点建红球（名字带顶点号），便于手刷 |
 | `rp.merge_pad_weights` | 合并补位骨权重 | 把 Index4.L 这类无动画的补位骨权重并到父骨（修指尖被对拉变形） |
 | `rp.model_sources` | 列出模型来源 | 只读：MPFB 是否可用 / 场景里的网格 / 本机资产库里的 .blend 清单 |
 | `rp.pack_and_clean` | 打包贴图并清理 | pack_all + 孤立数据清理；导出前跑一次，避免丢图 |
@@ -157,8 +151,6 @@ result = json.loads(bpy.context.scene["rp_last_json"])["result"]
 | `rp.preset_save` | 保存体型预设 | 把当前所有体型 / 捏脸滑条存成一个 JSON 预设 |
 | `rp.prune_weights` | 清远距离权重 | 删掉骨头离顶点太远的权重影响（权重泄漏 → 一转弯就飞） |
 | `rp.quick_fix_weights` | 一键修权重（11 步链） | 11 步：削越界→指甲→拇指→胯平衡→圆柱化→躯干平滑→关节带→胯盒→膝肘→镜像→归一化；幂等可反复跑，结束时报改动顶点数 |
-| `rp.retarget_bake` | 世界空间重定向烘焙 | 按「世界旋转增量」把源动作烘到本骨架：不受源/目标骨轴向差异影响，动作会和参考一致。会新建 RP_<源动作名> 动作 |
-| `rp.retarget_check` | 重定向体检 | 动作和参考不一致时先看这里：统计有多少骨没关键帧、源骨架单位、手臂静止角差异，并给出逐条修法 |
 | `rp.rig_audit_standard` | 骨架一致性检查 | 对照 标准 参考骨架（65 骨）报出缺骨/多骨/映射结果 |
 | `rp.rig_fix_standard` | 补齐到 65 骨 | 按 标准 参考拓扑补出缺失的骨（指节末端 / 脚趾末端 / HeadTop_End），父骨权重分一半给新末端骨 |
 | `rp.rig_from_mesh` | 给模型建骨架 | 模型还没有骨架时用：现场加 MPFB 标准骨架 → 生成 VRM 骨架 → 迁权重 → 绑定，之后「建 IK / 建 FK」才有骨架可用 |
@@ -168,7 +160,7 @@ result = json.loads(bpy.context.scene["rp_last_json"])["result"]
 | `rp.rig_prebend` | 预弯并烘焙 | 在膝/肘做出轻微弯曲并烘焙进静止姿态（幂等：只补差值，重复点击不会越弯越变形） |
 | `rp.rig_rigify_layer` | 接 Rigify 控件层 | 生成 Rigify 标准元骨架并对齐到当前角色尺寸，跑 Rigify 生成控件层，再把网格权重就近改名挂到 Rigify 的 DEF 骨上 |
 | `rp.rig_twist` | 加扭转骨 | 为上臂与大腿各加一根扭转骨（对半承接父骨权重，随前臂/小腿转一半），防止极端姿势体积塌陷 |
-| `rp.rig_unmute` | 解冻控制层 | 把所有被静音的约束恢复（烘焙后手柄不动时点这个） |
+| `rp.rig_unmute` | 解冻控制层 | 把被静音的约束全部恢复（手柄不动时点这个） |
 | `rp.smooth_hand_weights` | 手部权重平滑 | 手掌/手指权重按网格邻接平滑，修指蹼尖刺 |
 | `rp.split_materials` | 按区域拆材质（face/body/hand） | 把人体网格按坐标拆成三个材质槽并填 MMD 字段；VRM/PMX 都不再是白模 |
 | `rp.stress_pose` | 极限姿态压力测试 | 只读（会临时摆姿并还原）：六组极限姿态下的边长拉伸上限，>1.45 判失败 |

@@ -113,19 +113,9 @@ class RP_OT_pack_and_clean(bpy.types.Operator):
         return execute(self, t.pack_and_clean, "打包清理")
 
 
-class RP_OT_audit_actions(bpy.types.Operator):
-    bl_idname = "rp.audit_actions"
-    bl_label = "动作清单体检"
-    bl_description = "只读：动作命名、帧范围、循环接缝、NLA 归档情况"
-    bl_options = {'REGISTER'}
-
-    def execute(self, context):
-        return execute(self, t.audit_actions, "动作体检")
-
-
 CLASSES = (RP_OT_inspect_scene, RP_OT_audit_weights, RP_OT_check_deform,
            RP_OT_weight_hotspots, RP_OT_stress_pose, RP_OT_pack_and_clean,
-           RP_OT_audit_actions)
+)
 
 
 # ---------------------------------------------------------------------------

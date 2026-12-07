@@ -659,8 +659,7 @@ class RP_PT_checks(bpy.types.Panel):
             op.mode = sc.rp_check_mode
             row2 = box.row(align=True)
             row2.operator("rp.audit_weights", text="权重体检", icon='CHECKMARK')
-            o = row2.operator("rp.mark_hotspots", text="热点标记", icon='MESH_UVSPHERE')
-            o.action = "create"
+            row2.operator("rp.weight_hotspots", text="热点", icon='MESH_UVSPHERE')
 
         # —— 一键修
         def _fix(box):
@@ -746,6 +745,20 @@ class RP_PT_detail(bpy.types.Panel):
         op3.mouth = sc.rp_face_mouth
         op3.smile = sc.rp_face_smile
 
+        # —— 手型（唯一保留的手指功能）
+        box = col.box()
+        box.label(text="手型", icon='HAND')
+        r = box.row(align=True)
+        o1 = r.operator("rp.finger_pose", text="抓握", icon='FULLSCREEN_EXIT')
+        o1.mode = "grip"
+        o2 = r.operator("rp.finger_pose", text="展开", icon='FULLSCREEN_ENTER')
+        o2.mode = "spread"
+        r2 = box.row(align=True)
+        o3 = r2.operator("rp.finger_pose", text="抓握 + 插帧", icon='KEYFRAME')
+        o3.mode = "grip"
+        o3.keyframe = True
+        r2.operator("rp.rig_unmute", text="解冻", icon='UNLOCKED')
+
         # —— 原生物理
         box = col.box()
         box.label(text="原生刚体摆动（头发 / 裙摆）", icon='PHYSICS')
@@ -763,57 +776,8 @@ class RP_PT_detail(bpy.types.Panel):
 
 
 
-# ---------------------------------------------------------------- 动作
-class RP_PT_action(bpy.types.Panel):
-    bl_label = "动作"
-    bl_idname = "RP_PT_action"
-    bl_parent_id = "RP_PT_main"
-    bl_order = 6
-    bl_space_type = 'VIEW_3D'
-    bl_region_type = 'UI'
-    bl_category = CATEGORY
-
-    def draw(self, context):
-        sc = context.scene
-        col = self.layout.column(align=True)
-
-        box = col.box()
-        box.label(text="手指", icon='HAND')
-        r = box.row(align=True)
-        r.prop(sc, "rp_bake_fingers", text="含手指（4→3 压缩）")
-        r2 = box.row(align=True)
-        o1 = r2.operator("rp.finger_pose", text="展开", icon='FULLSCREEN_ENTER')
-        o1.mode = "spread"
-        o2 = r2.operator("rp.finger_pose", text="抓握", icon='FULLSCREEN_EXIT')
-        o2.mode = "grip"
-        o3 = r2.operator("rp.finger_pose", text="抓握+插帧", icon='KEYFRAME')
-        o3.mode = "grip"
-        o3.keyframe = True
-
-        box = col.box()
-        box.label(text="把外部动作搬到本骨架", icon='IMPORT')
-        row = box.row(align=True)
-        op = row.operator("rp.retarget_bake", text="★ 世界空间烘焙", icon='ACTION')
-        op.include_fingers = getattr(sc, "rp_bake_fingers", False)
-        op.source_rig = getattr(sc, "rp_act_source", "")
-        op.use_source_range = True
-        row.prop(sc, "rp_act_source", text="")
-
-        box = col.box()
-        box.label(text="检查", icon='INFO')
-        r = box.row(align=True)
-        r.operator("rp.retarget_check", text="重定向体检", icon='VIEWZOOM')
-
-        box = col.box()
-        box.label(text="动作资产", icon='ACTION')
-        r2 = box.row(align=True)
-        r2.operator("rp.audit_actions", text="动作体检", icon='CHECKMARK')
-        o = r2.operator("rp.mark_hotspots", text="热点", icon='MESH_UVSPHERE')
-        o.action = "create"
-
-
 CLASSES = (RP_PT_main, RP_PT_model, RP_PT_body, RP_PT_face, RP_PT_rig,
-           RP_PT_checks, RP_PT_detail, RP_PT_action)
+           RP_PT_checks, RP_PT_detail)
 
 
 def _guard_draw(cls):
