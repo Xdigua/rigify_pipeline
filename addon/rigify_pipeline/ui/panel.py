@@ -114,7 +114,7 @@ class RP_PT_main(bpy.types.Panel):
 
 # ---------------------------------------------------------------- 建模
 class RP_PT_model(bpy.types.Panel):
-    bl_label = "① 建模"
+    bl_label = "建模"
     bl_idname = "RP_PT_model"
     bl_parent_id = "RP_PT_main"
     bl_order = 1
@@ -161,7 +161,7 @@ class RP_PT_model(bpy.types.Panel):
 
 # ---------------------------------------------------------------- 体型
 class RP_PT_body(bpy.types.Panel):
-    bl_label = "② 体型"
+    bl_label = "体型"
     bl_idname = "RP_PT_body"
     bl_parent_id = "RP_PT_main"
     bl_order = 2
@@ -283,7 +283,7 @@ class RP_PT_body(bpy.types.Panel):
 
 # ---------------------------------------------------------------- 捏脸
 class RP_PT_face(bpy.types.Panel):
-    bl_label = "③ 捏脸"
+    bl_label = "捏脸"
     bl_idname = "RP_PT_face"
     bl_parent_id = "RP_PT_main"
     bl_order = 3
@@ -316,7 +316,7 @@ class RP_PT_face(bpy.types.Panel):
 
 # ---------------------------------------------------------------- 绑定
 class RP_PT_rig(bpy.types.Panel):
-    bl_label = "④ 骨架"
+    bl_label = "骨架"
     bl_idname = "RP_PT_rig"
     bl_parent_id = "RP_PT_main"
     bl_order = 4
@@ -585,7 +585,7 @@ class RP_PT_rig(bpy.types.Panel):
 
 # ---------------------------------------------------------------- 权重
 class RP_PT_checks(bpy.types.Panel):
-    bl_label = "⑤ 权重"
+    bl_label = "权重"
     bl_idname = "RP_PT_checks"
     bl_parent_id = "RP_PT_main"
     bl_order = 5
@@ -597,6 +597,13 @@ class RP_PT_checks(bpy.types.Panel):
     def draw(self, context):
         sc = context.scene
         col = self.layout.column(align=True)
+
+        top = col.box()
+        tr = top.row(align=True)
+        tr.operator("rp.preflight", text="★ 跑终检", icon='CHECKMARK')
+        opr = tr.operator("rp.preflight", text="", icon='FILE_REFRESH')
+        opr.refresh = True
+        top.operator("rp.physics_audit", text="★ 物理自检", icon='PHYSICS')
 
         def _check(box):
             row = box.row(align=True)
@@ -645,7 +652,7 @@ class RP_PT_checks(bpy.types.Panel):
 
 # ---------------------------------------------------------------- 动作
 class RP_PT_action(bpy.types.Panel):
-    bl_label = "⑥ 动作"
+    bl_label = "动作"
     bl_idname = "RP_PT_action"
     bl_parent_id = "RP_PT_main"
     bl_order = 6
@@ -678,29 +685,8 @@ class RP_PT_action(bpy.types.Panel):
         o.action = "create"
 
 
-# ---------------------------------------------------------------- 终检
-class RP_PT_preflight(bpy.types.Panel):
-    bl_label = "⑦ 终检"
-    bl_idname = "RP_PT_preflight"
-    bl_parent_id = "RP_PT_main"
-    bl_order = 6
-    bl_options = {"DEFAULT_CLOSED"}
-    bl_space_type = 'VIEW_3D'
-    bl_region_type = 'UI'
-    bl_category = CATEGORY
-
-    def draw(self, context):
-        col = self.layout.column(align=True)
-        row = col.box().row(align=True)
-        row.operator("rp.preflight", text="★ 跑终检", icon='CHECKMARK')
-        op = row.operator("rp.preflight", text="", icon='FILE_REFRESH')
-        op.refresh = True
-        row2 = col.box().row(align=True)
-        row2.operator("rp.physics_audit", text="★ 物理自检", icon='PHYSICS')
-
-
 CLASSES = (RP_PT_main, RP_PT_model, RP_PT_body, RP_PT_face, RP_PT_rig,
-           RP_PT_checks, RP_PT_action, RP_PT_preflight)
+           RP_PT_checks, RP_PT_action)
 
 
 def _guard_draw(cls):
