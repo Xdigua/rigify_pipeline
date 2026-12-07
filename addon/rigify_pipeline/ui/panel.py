@@ -329,6 +329,17 @@ class RP_PT_rig(bpy.types.Panel):
         sc = context.scene
         col = self.layout.column(align=True)
 
+        def _bind(box):
+            box.operator("rp.rig_from_mesh", text="★ 给模型建骨架（模型→骨架）",
+                         icon='OUTLINER_OB_ARMATURE')
+            r = box.row(align=True)
+            r.operator("rp.build_rig", text="建 FK 骨架", icon='ARMATURE_DATA')
+            r.operator("rp.build_ik_rig", text="建 IK 骨架", icon='CON_ARMATURE')
+            box.operator("rp.bind_rig", text="绑定到模型", icon='LINKED')
+            r2 = box.row(align=True)
+            r2.operator("rp.rig_mode_switch", text="切 IK", icon='CON_KINEMATIC').mode = 'ik'
+            r2.operator("rp.rig_mode_switch", text="切 FK", icon='CON_FOLLOWPATH').mode = 'fk'
+
         def _rig(box):
             row = box.row(align=True)
             row.prop(sc, "rp_rig_tier", text="规模")
@@ -569,6 +580,7 @@ class RP_PT_rig(bpy.types.Panel):
             wr.prop(sc, "rp_wf_ik", text="IK")
         if flow in ("all", "rig"):
             _sec(col, "骨架")
+            _safe(_bind, col.box(), "绑定/建骨架")
             _safe(_rig, col.box(), "绑定/骨架")
             _safe(_prep, col.box(), "绑定/整理")
             _safe(_parity, col.box(), "绑定/一致性")
@@ -581,6 +593,13 @@ class RP_PT_rig(bpy.types.Panel):
                 _safe(_display, col.box(), "绑定/显示")
             _sec(col, "物理")
             _safe(_physics, col.box(), "绑定/物理")
+
+        # 场景/交付检查（不属于权重）
+        extra = col.box()
+        r = extra.row(align=True)
+        r.operator("rp.inspect_scene", text="场景检查", icon='SCENE_DATA')
+        r.operator("rp.preflight", text="★ 跑终检", icon='CHECKMARK')
+        extra.operator("rp.physics_audit", text="物理自检", icon='PHYSICS')
 
 
 # ---------------------------------------------------------------- 权重
@@ -598,35 +617,42 @@ class RP_PT_checks(bpy.types.Panel):
         sc = context.scene
         col = self.layout.column(align=True)
 
-        top = col.box()
-        tr = top.row(align=True)
-        tr.operator("rp.preflight", text="★ 跑终检", icon='CHECKMARK')
-        opr = tr.operator("rp.preflight", text="", icon='FILE_REFRESH')
-        opr.refresh = True
-        top.operator("rp.physics_audit", text="★ 物理自检", icon='PHYSICS')
+        # —— 摘要：当前网格权重概况（读上一次体检结果，不做重计算）
+        try:
+            import json as _json
+            mesh = context.view_layer.objects.active
+            if mesh is None or mesh.type != 'MESH':
+                mesh = next((o for o in context.selected_objects if o.type == 'MESH'), None)
+            info = ""
+            if mesh is not None:
+                info = f"{mesh.name} · {len(mesh.data.vertices)} 顶点 · {len(mesh.vertex_groups)} 组"
+            raw = sc.get("rp_last_json")
+            if raw:
+                r = _json.loads(raw)
+                if r.get("operator", "").endswith(("audit_weights", "quick_fix_weights", "weight_step")):
+                    res = r.get("result") or {}
+                    if res.get("summary"):
+                        info = str(res["summary"])[:48]
+                    elif res.get("lowest_stretch") is not None:
+                        info = f"最低拉伸 {res['lowest_stretch']:.2f}×"
+            col.label(text=info or "选中网格后点检查", icon='MOD_VERTEX_WEIGHT')
+        except Exception:
+            pass
 
+        # —— 检查
         def _check(box):
             row = box.row(align=True)
             row.prop(sc, "rp_check_mode", text="")
-            op = row.operator("rp.check_deform", text="★ 检查", icon='PLAY')
+            op = row.operator("rp.check_deform", text="★ 形变检查", icon='PLAY')
             op.mode = sc.rp_check_mode
             row2 = box.row(align=True)
-            row2.operator("rp.inspect_scene", text="场景", icon='SCENE_DATA')
-            row2.operator("rp.audit_actions", text="动作", icon='ACTION')
-            o = row2.operator("rp.mark_hotspots", text="热点", icon='MESH_UVSPHERE')
+            row2.operator("rp.audit_weights", text="权重体检", icon='CHECKMARK')
+            o = row2.operator("rp.mark_hotspots", text="热点标记", icon='MESH_UVSPHERE')
             o.action = "create"
 
+        # —— 一键修
         def _fix(box):
-            box.operator("rp.rig_from_mesh", text="★ 给模型建骨架（模型→骨架）",
-                         icon='OUTLINER_OB_ARMATURE')
-            row = box.row(align=True)
-            row.operator("rp.build_rig", text="建 FK 骨架", icon='ARMATURE_DATA')
-            row.operator("rp.build_ik_rig", text="建 IK 骨架", icon='CON_ARMATURE')
-            box.operator("rp.bind_rig", text="绑定到模型", icon='LINKED')
-            row = box.row(align=True)
-            row.operator("rp.rig_mode_switch", text="切 IK", icon='CON_KINEMATIC').mode = 'ik'
-            row.operator("rp.rig_mode_switch", text="切 FK", icon='CON_FOLLOWPATH').mode = 'fk'
-            box.operator("rp.quick_fix_weights", text="★ 一键修权重", icon='PLAY')
+            box.operator("rp.quick_fix_weights", text="★ 一键修权重（11 步）", icon='PLAY')
             row = box.row(align=True)
             row.prop(sc, "rp_weight_step", text="")
             op = row.operator("rp.weight_step", text="执行", icon='CHECKMARK')
@@ -635,17 +661,32 @@ class RP_PT_checks(bpy.types.Panel):
             op.step = sc.rp_weight_step
             op.dry_run = True
 
+        # —— 常用收尾（三步一键）
+        def _common(box):
+            r = box.row(align=True)
+            o1 = r.operator("rp.weight_step", text="归一化", icon='NORMALIZE_FCURVES')
+            o1.step = "normalize"
+            o2 = r.operator("rp.weight_step", text="镜像", icon='MOD_MIRROR')
+            o2.step = "mirror"
+            o3 = r.operator("rp.weight_step", text="削越界", icon='TRASH')
+            o3.step = "prune"
+
+        def _chain_w(box):
+            box.operator("rp.chain_weights", text="★ 刷骨链权重（头发/裙摆）",
+                         icon='MOD_VERTEX_WEIGHT')
+
         def _correct(box):
             row = box.row(align=True)
             row.operator("rp.finger_corrective", text="建键", icon='ADD')
             row.operator("rp.update_finger_corrective", text="写值", icon='FILE_REFRESH')
             row.operator("rp.limb_corrective", text="肩肘膝", icon='BONE_DATA')
 
-        def _chain_w(box):
-            box.operator("rp.chain_weights", text="★ 刷骨链权重（头发/裙摆）", icon='MOD_VERTEX_WEIGHT')
-
-        _safe(_check, col.box(), "权重/体检")
-        _safe(_fix, col.box(), "权重/修复")
+        _sec(col, "检查")
+        _safe(_check, col.box(), "权重/检查")
+        _sec(col, "修复")
+        _safe(_fix, col.box(), "权重/一键修")
+        _safe(_common, col.box(), "权重/常用")
+        _sec(col, "骨链 / 补正")
         _safe(_chain_w, col.box(), "权重/骨链")
         _safe(_correct, col.box(), "权重/补正")
 
