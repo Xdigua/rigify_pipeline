@@ -53,6 +53,32 @@ def _pairs(arm, src, include_fingers=False):
     return out
 
 
+def _control_map(arm):
+    """变形骨 → 控制骨（控制骨通过 COPY_ROTATION 驱动它）。"""
+    out = {}
+    for pb in arm.pose.bones:
+        for c in pb.constraints:
+            if c.type in ('COPY_ROTATION', 'COPY_TRANSFORMS') and c.subtarget:
+                sub = c.subtarget
+                if sub.startswith(("CTRL_", "IK_", "POLE_", "FK_")):
+                    out.setdefault(pb.name, sub)
+    return out
+
+
+def unmute_all(armature_name=None):
+    arm = _pick_armature(armature_name)
+    if arm is None:
+        return {"ok": False, "error": "没找到骨架"}
+    n = 0
+    for pb in arm.pose.bones:
+        for c in pb.constraints:
+            if c.mute:
+                c.mute = False
+                n += 1
+    return {"ok": True, "armature": arm.name, "unmuted": n,
+            "summary": f"{arm.name}：解冻 {n} 个约束"}
+
+
 def _world_rot(obj, bone_name):
     """骨在世界空间的旋转（四元数）。"""
     pb = obj.pose.bones.get(bone_name)
@@ -70,7 +96,7 @@ def _rest_world_rot(obj, bone_name):
 
 def bake(armature_name=None, source_rig=None, frame_start=None, frame_end=None,
          with_location=True, action_name="", restore_constraints=False,
-         include_fingers=False):
+         include_fingers=False, target="auto", in_place=True):
     arm = _pick_armature(armature_name)
     if arm is None:
         return {"ok": False, "error": "没找到目标骨架"}
@@ -150,6 +176,22 @@ def bake(armature_name=None, source_rig=None, frame_start=None, frame_end=None,
 
     hips_t = find_role(arm, "hips")
     hips_s = src_of.get(hips_t) if hips_t else None
+
+    # 腿长比：源比目标高时，髋部位移必须按比例缩，否则腿会被拉长
+    def _leg_len(obj, foot_names):
+        for n in foot_names:
+            if n in obj.data.bones:
+                h = (obj.matrix_world @ obj.data.bones[n].head_local)
+                hip = obj.pose.bones.get("Hips") or obj.pose.bones.get("mixamorig:Hips")
+                if hip is not None:
+                    hz = obj.matrix_world @ obj.data.bones[hip.name].head_local
+                    return abs(h.z - hz.z)
+        return None
+    leg_t = _leg_len(arm, ("Foot.L", "Foot.R"))
+    leg_s = _leg_len(src, ("mixamorig:LeftFoot", "mixamorig:RightFoot"))
+    loc_scale = 1.0
+    if leg_t and leg_s and leg_s > 1e-6:
+        loc_scale = max(0.5, min(2.0, leg_t / leg_s))
     hip0 = None
     prev_frame = sc.frame_current
 
@@ -162,6 +204,20 @@ def bake(armature_name=None, source_rig=None, frame_start=None, frame_end=None,
                 muted.append(c)
 
     from mathutils import Quaternion
+    # 烘到控制骨还是变形骨
+    ctrl = _control_map(arm)
+    use_ctrl = (str(target).lower() in ("auto", "controls", "ctrl")) and bool(ctrl)
+    write_of = {t: (ctrl.get(t, t) if use_ctrl else t) for t in targets}
+    if use_ctrl:
+        # 控制层要保持启用，否则烤完手柄还是死的；
+        # 但 IK_/POLE_ 的约束必须继续静音，否则 IK 会把腿"抢"回去（朝向差 110°）
+        for pb in arm.pose.bones:
+            for c in pb.constraints:
+                if (c.subtarget or "").startswith(("IK_", "POLE_")):
+                    c.mute = True
+                else:
+                    c.mute = False
+        muted = [c for pb in arm.pose.bones for c in pb.constraints if c.mute]
     parent_of = {t: (arm.data.bones[t].parent.name if arm.data.bones[t].parent else None)
                  for t in targets}
     rest_rot = {t: (arm.matrix_world @ arm.data.bones[t].matrix_local).to_quaternion()
@@ -180,7 +236,10 @@ def bake(armature_name=None, source_rig=None, frame_start=None, frame_end=None,
                 src_rest = src.matrix_world @ src.data.bones[hips_s].head_local
                 if hip0 is None:
                     hip0 = src_now - src_rest
-                hip_delta = (src_now - src_rest) - hip0
+                hip_delta = ((src_now - src_rest) - hip0) * loc_scale
+                if in_place:
+                    # 原地动作：保留上下起伏，去掉前进/横移
+                    hip_delta = Vector((0.0, 0.0, hip_delta.z))
 
         delta_of = {}
         for t in targets:
@@ -222,7 +281,8 @@ def bake(armature_name=None, source_rig=None, frame_start=None, frame_end=None,
             q_local = d_parent.inverted() @ d_bone
             R = rest_rot[t]
             q_basis = R.inverted() @ q_local @ R
-            pb = arm.pose.bones[t]
+            w = write_of.get(t, t)
+            pb = arm.pose.bones[w]
             pb.rotation_mode = 'QUATERNION'
             pb.rotation_quaternion = q_basis
             if t == hips_t and hip_delta is not None:
@@ -231,12 +291,13 @@ def bake(armature_name=None, source_rig=None, frame_start=None, frame_end=None,
 
         bpy.context.view_layer.update()
         for t in targets:
-            pb = arm.pose.bones.get(t)
+            w = write_of.get(t, t)
+            pb = arm.pose.bones.get(w)
             if pb is None:
                 continue
-            pb.keyframe_insert("rotation_quaternion", frame=f, group=t)
+            pb.keyframe_insert("rotation_quaternion", frame=f, group=w)
             if t == hips_t and hip_delta is not None:
-                pb.keyframe_insert("location", frame=f, group=t)
+                pb.keyframe_insert("location", frame=f, group=w)
 
     if restore_constraints:               # 默认不还原：IK/控制层会覆盖烘焙结果
         for c in muted:
@@ -249,7 +310,9 @@ def bake(armature_name=None, source_rig=None, frame_start=None, frame_end=None,
     return {"ok": True, "armature": arm.name, "source": src.name,
             "source_switched": switched,
             "action": act.name, "frames": [f0, f1],
-            "pairs": len(pairs), "muted_constraints": len(muted),
+            "pairs": len(pairs), "targets_controls": use_ctrl,
+            "loc_scale": round(loc_scale, 3), "in_place": bool(in_place),
+            "muted_constraints": len(muted),
             "constraints_left_muted": not restore_constraints,
             "previous_action": old_action.name if old_action else None}
 
@@ -263,6 +326,15 @@ class RP_OT_retarget_bake(bpy.types.Operator):
 
     source_rig: bpy.props.StringProperty(name="源骨架", default="")
     use_source_range: bpy.props.BoolProperty(name="用源动作帧范围", default=True)
+    in_place: bpy.props.BoolProperty(
+        name="原地动作", default=True,
+        description="去掉水平位移，只保留上下起伏（走路/跑步循环应该开）")
+    target: bpy.props.EnumProperty(
+        name="烘焙目标", default="auto",
+        items=[("auto", "自动", "有控制层就烘到控制骨（手柄能动），否则烘到变形骨"),
+               ("controls", "控制骨", "烘到 CTRL_/IK_ 手柄，约束保持启用"),
+               ("deform", "变形骨", "直接烘到变形骨，会静音控制层")],
+        description="烘到哪里")
     include_fingers: bpy.props.BoolProperty(
         name="包含手指", default=False,
         description="默认不烘焙手指：源每指 4 节、本骨架 3 节+指尖，节数不一致会把手指卷成一团")
@@ -279,7 +351,8 @@ class RP_OT_retarget_bake(bpy.types.Operator):
         rep = bake(act.name if act and act.type == 'ARMATURE' else None,
                    self.source_rig or None, fs, fe,
                    restore_constraints=self.restore_constraints,
-                   include_fingers=self.include_fingers)
+                   include_fingers=self.include_fingers,
+                   target=self.target, in_place=self.in_place)
         store(rep)
         if not rep.get("ok"):
             self.report({'ERROR'}, rep.get("error", "失败"))
@@ -344,7 +417,25 @@ class RP_OT_finger_pose(bpy.types.Operator):
         return {'FINISHED'}
 
 
-CLASSES = (RP_OT_retarget_bake, RP_OT_finger_pose)
+class RP_OT_rig_unmute(bpy.types.Operator):
+    bl_idname = "rp.rig_unmute"
+    bl_label = "解冻控制层"
+    bl_description = "把所有被静音的约束恢复（烘焙后手柄不动时点这个）"
+    bl_options = {'REGISTER', 'UNDO'}
+
+    armature_name: bpy.props.StringProperty(name="骨架", default="")
+
+    def execute(self, context):
+        rep = unmute_all(self.armature_name or None)
+        store(rep)
+        if not rep.get("ok"):
+            self.report({'ERROR'}, rep.get("error", "失败"))
+            return {'CANCELLED'}
+        self.report({'INFO'}, rep["summary"])
+        return {'FINISHED'}
+
+
+CLASSES = (RP_OT_retarget_bake, RP_OT_finger_pose, RP_OT_rig_unmute)
 
 def _src_items(self, context):
     items = [(o.name, o.name, "") for o in bpy.data.objects if o.type == 'ARMATURE']

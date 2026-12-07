@@ -425,6 +425,7 @@ class RP_PT_rig(bpy.types.Panel):
             rv = box.row(align=True)
             rv.operator("rp.control_visible", text="显示手柄", icon='HIDE_OFF').mode = 'show'
             rv.operator("rp.control_visible", text="隐藏手柄", icon='HIDE_ON').mode = 'hide'
+            rv.operator("rp.rig_unmute", text="解冻", icon='UNLOCKED')
             op = box.operator("rp.build_ik_rig", text="★ 建 IK 控制骨架", icon='CON_ARMATURE')
             op.foot_ik = sc.rp_ik_foot
             op.hand_ik = sc.rp_ik_hand
@@ -681,6 +682,8 @@ class RP_PT_checks(bpy.types.Panel):
             o2.step = "mirror"
             o3 = r.operator("rp.weight_step", text="削越界", icon='TRASH')
             o3.step = "prune"
+            box.operator("rp.prune_weights", text="清远距离权重（修泄漏）", icon='BRUSH_DATA')
+            box.operator("rp.merge_pad_weights", text="合并补位骨权重（修指尖）", icon='AUTOMERGE_OFF')
 
         def _chain_w(box):
             box.operator("rp.chain_weights", text="★ 刷骨链权重（头发/裙摆）",
