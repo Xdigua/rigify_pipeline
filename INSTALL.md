@@ -16,7 +16,7 @@
 ### 方式 A：安装包（推荐）
 
 1. 打开 Blender ▸ 编辑 ▸ 偏好设置 ▸ 插件
-2. 右上角 ▸ 从磁盘安装 ▸ 选 `addon/dist/rigify_pipeline-1.20.8.zip`
+2. 右上角 ▸ 从磁盘安装 ▸ 选 `addon/dist/rigify_pipeline-1.20.9.zip`
 3. 勾选启用，搜索「管线」
 
 ### 方式 B：源码

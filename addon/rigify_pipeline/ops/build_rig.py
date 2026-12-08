@@ -250,7 +250,7 @@ def build(armature_name=None, tier="standard", fingers=None, jiggle=None,
         bpy.ops.object.mode_set(mode='EDIT')
         eb = arm.data.edit_bones
 
-        def mk(ctrl, src_key, parent_ctrl, g):
+        def mk(ctrl, src_key, parent_ctrl, g, align=False):
             src = _resolve(arm, src_key)
             if src is None or src not in eb:
                 return None
@@ -263,7 +263,12 @@ def build(armature_name=None, tier="standard", fingers=None, jiggle=None,
                 b = eb.new(ctrl)
                 made.append(ctrl)
             b.head = sb.head + perp * g
-            b.tail = b.head + perp * length
+            if align:
+                # 沿骨骼方向的取向：转手柄 = 脚掌/脚趾自然弯曲，方向不会反
+                b.tail = b.head + d * max((sb.tail - sb.head).length, 0.02)
+                b.roll = sb.roll
+            else:
+                b.tail = b.head + perp * length
             # 脚趾这类骨本身朝前，垂直方向拿不到 y 分量 → 沿 +Y 平移到身后（方向不变，仍 90°）
             if b.head.y < 0.0:
                 shift = Vector((0.0, -b.head.y + g * 0.2, 0.0))
@@ -312,7 +317,7 @@ def build(armature_name=None, tier="standard", fingers=None, jiggle=None,
             if b.head.y < 0.0:
                 b.head += Vector((0.0, -b.head.y + gap * 0.2, 0.0))
             b.tail = b.head + d * max((sb.tail - sb.head).length, 0.01)
-            b.roll = sb.roll
+            b.roll = sb.roll   # 沿骨向 + 同 roll：转手柄方向与脚趾一致
             b.use_connect = False
             b.use_deform = False
             ankle_ctrl = f"FK_ankle{suffix}"
@@ -320,10 +325,12 @@ def build(armature_name=None, tier="standard", fingers=None, jiggle=None,
 
         for ctrl, src_key, parent in FK_CHAIN:
             mk(ctrl, src_key, parent, gap)
+        ALIGN_CONTROLS = {"ankle", "toes"}
         for key, src_key, parent_tpl in FK_SIDES:
             for side, suffix in (("L", ".L"), ("R", ".R")):
                 parent = parent_tpl.format(s=side) if "{s}" in parent_tpl else parent_tpl
-                mk(f"FK_{key}{suffix}", src_key + suffix, parent, gap)
+                mk(f"FK_{key}{suffix}", src_key + suffix, parent, gap,
+                   align=key in ALIGN_CONTROLS)
 
         if use_fingers:
             for suffix in (".L", ".R"):
@@ -343,9 +350,9 @@ def build(armature_name=None, tier="standard", fingers=None, jiggle=None,
                     b.head = sb.head + perp * gap
                     if b.head.y < 0.0:
                         b.head += Vector((0.0, -b.head.y + gap * 0.2, 0.0))
-                    # 取向：与中节完全一致 → LOCAL 复制旋转方向不会反
-                    b.tail = b.head + d * max((sb.tail - sb.head).length, 0.008)
-                    b.roll = sb.roll
+                    # 上一方案：手柄垂直于手指（视觉上更清楚），roll 归零
+                    b.tail = b.head + perp * 0.03
+                    b.roll = 0.0
                     b.use_connect = False
                     b.use_deform = False
                     # 位置/取向都对准第 2 根手指骨；但 parent 必须在链外，
@@ -386,8 +393,8 @@ def build(armature_name=None, tier="standard", fingers=None, jiggle=None,
                 ctrl = f"FK_finger_{fname}{suffix}"
                 if ctrl not in arm.data.bones:
                     continue
-                # 中节是基准（控制骨就挂在它上面），只驱动近节和远节
-                for bone_name, infl in ((p1, 1.0), (p3, 1.0)):
+                # 上一方案：中节 100% + 近节 50%（整根手指自然卷）
+                for bone_name, infl in ((p2, 1.0), (p1, 0.5)):
                     if not bone_name or bone_name not in arm.data.bones:
                         continue
                     pb = arm.pose.bones[bone_name]
