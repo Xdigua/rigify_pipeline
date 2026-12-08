@@ -22,7 +22,7 @@
 bl_info = {
     "name": "Rigify Pipeline Toolkit（管线工具箱）",
     "author": "DH_Plugin",
-    "version": (1, 20, 9),
+    "version": (1, 20, 10),
     "blender": (4, 0, 0),
     "location": "3D 视图 > 侧栏 > 管线",
     "description": "角色产线工具箱：MPFB 人体 / 体型捏脸 / 75 骨 VRM 骨架 / IK·FK 控制层 / 权重体检与一键修复 / 服装贴合 / 表情形态键 / 抓握·展开 / 原生物理 / 终检",

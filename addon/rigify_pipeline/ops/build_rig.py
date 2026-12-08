@@ -64,8 +64,7 @@ FINGERS = [
     ("thumb", "leftThumbMetacarpal", "左親指０"),
     ("index", "leftIndexProximal", "左人指１"),
     ("middle", "leftMiddleProximal", "左中指１"),
-    ("ring", "leftRingProximal", "左薬指１"),
-    ("little", "leftLittleProximal", "左小指１"),
+    ("ringlittle", "leftRingProximal", "左薬指１"),   # 无名指+小指合并成一个手柄
 ]
 
 
@@ -104,6 +103,13 @@ def _next_seg(arm, name):
     return None
 
 
+def _combined_fingers(arm, finger, side):
+    """合并手柄（ringlittle）要同时驱动无名指和小指两条链。"""
+    if finger != "ringlittle":
+        return [finger]
+    return ["ring", "little"]
+
+
 def _finger_chain(arm, finger, side):
     """返回 (近节, 中节, 远节)；缺的节为 None。"""
     root = _finger_root(arm, finger, side)
@@ -114,15 +120,26 @@ def _finger_chain(arm, finger, side):
     return root, mid, tip
 
 
+FINGER_ROOTS = {
+    # finger: (VRM 根骨, MMD 根骨)
+    "thumb": ("leftThumbMetacarpal", "左親指０"),
+    "index": ("leftIndexProximal", "左人指１"),
+    "middle": ("leftMiddleProximal", "左中指１"),
+    "ring": ("leftRingProximal", "左薬指１"),
+    "little": ("leftLittleProximal", "左小指１"),
+}
+
+
 def _finger_root(arm, finger, side):
-    for suffix, vrm_l, mmd_l in FINGERS:
-        if suffix != finger:
-            continue
-        cands = ((vrm_l, mmd_l) if side == "L"
-                 else (vrm_l.replace("left", "right"), mmd_l.replace("左", "右")))
-        for c in cands:
-            if c in arm.data.bones:
-                return c
+    """按手指名返回根节骨名（合并手柄也能分别解析 ring / little）。"""
+    pair = FINGER_ROOTS.get(finger)
+    if pair is None:
+        return None
+    vrm, mmd = pair
+    cands = (vrm, mmd) if side == "L" else (vrm.replace("left", "right"), mmd.replace("左", "右"))
+    for c in cands:
+        if c in arm.data.bones:
+            return c
     return None
 
 
@@ -298,33 +315,27 @@ def build(armature_name=None, tier="standard", fingers=None, jiggle=None,
             b.use_deform = False
             b.parent = eb[hips].parent
 
-        # 脚趾联动控制骨（挂第 2 节脚趾骨，驱动其余）
+        for ctrl, src_key, parent in FK_CHAIN:
+            mk(ctrl, src_key, parent, gap)
+        # FK_footroll 建骨：球关节（脚趾根）处，沿脚方向，父级脚掌控制骨
         for suffix in (".L", ".R"):
             side = "L" if suffix == ".L" else "R"
-            t1, t2 = _toe_chain(arm, side)
-            if t1 is None:
+            t1, _t2 = _toe_chain(arm, side)
+            if t1 is None or t1 not in eb:
                 continue
-            base = t2 or t1
-            sb = eb.get(base)
-            if sb is None:
-                continue
-            d = (sb.tail - sb.head).normalized()
-            perp = _perp_dir(d)
-            b = eb.get(f"FK_toe_link{suffix}") or eb.new(f"FK_toe_link{suffix}")
+            tb = eb[t1]
+            d = (tb.tail - tb.head).normalized()
+            b = eb.get(f"FK_footroll{suffix}") or eb.new(f"FK_footroll{suffix}")
             if b.name not in made:
                 made.append(b.name)
-            b.head = sb.head + perp * gap
-            if b.head.y < 0.0:
-                b.head += Vector((0.0, -b.head.y + gap * 0.2, 0.0))
-            b.tail = b.head + d * max((sb.tail - sb.head).length, 0.01)
-            b.roll = sb.roll   # 沿骨向 + 同 roll：转手柄方向与脚趾一致
+            b.head = tb.head
+            b.tail = b.head + d * 0.03
+            b.roll = tb.roll
             b.use_connect = False
             b.use_deform = False
             ankle_ctrl = f"FK_ankle{suffix}"
-            b.parent = eb[ankle_ctrl] if ankle_ctrl in eb else eb[base].parent
+            b.parent = eb[ankle_ctrl] if ankle_ctrl in eb else None
 
-        for ctrl, src_key, parent in FK_CHAIN:
-            mk(ctrl, src_key, parent, gap)
         ALIGN_CONTROLS = {"ankle", "toes"}
         for key, src_key, parent_tpl in FK_SIDES:
             for side, suffix in (("L", ".L"), ("R", ".R")):
@@ -336,7 +347,8 @@ def build(armature_name=None, tier="standard", fingers=None, jiggle=None,
             for suffix in (".L", ".R"):
                 side = "L" if suffix == ".L" else "R"
                 for fname, _vrm, _mmd in FINGERS:
-                    p1, p2, p3 = _finger_chain(arm, fname, side)
+                    fname_real = _combined_fingers(arm, fname, side)[0]
+                    p1, p2, p3 = _finger_chain(arm, fname_real, side)
                     # 控制骨挂在"从手掌数第二根"上，没有中节就退回近节
                     src_name = p2 or p1
                     if src_name is None or src_name not in eb:
@@ -389,12 +401,16 @@ def build(armature_name=None, tier="standard", fingers=None, jiggle=None,
         for suffix in (".L", ".R"):
             side = "L" if suffix == ".L" else "R"
             for fname, _vrm, _mmd in FINGERS:
-                p1, p2, p3 = _finger_chain(arm, fname, side)
+                members = _combined_fingers(arm, fname, side)
                 ctrl = f"FK_finger_{fname}{suffix}"
                 if ctrl not in arm.data.bones:
                     continue
-                # 上一方案：中节 100% + 近节 50%（整根手指自然卷）
-                for bone_name, infl in ((p2, 1.0), (p1, 0.5)):
+                # 上一方案：中节 100% + 近节 50%（合并手柄则两条链一起驱动）
+                targets = []
+                for m in members:
+                    _p1, _p2, _p3 = _finger_chain(arm, m, side)
+                    targets += [(_p2, 1.0), (_p1, 0.5)]
+                for bone_name, infl in targets:
                     if not bone_name or bone_name not in arm.data.bones:
                         continue
                     pb = arm.pose.bones[bone_name]
@@ -407,25 +423,68 @@ def build(armature_name=None, tier="standard", fingers=None, jiggle=None,
                     con.influence = infl
                     driven.append(bone_name)
 
-    # 脚趾联动：控制骨驱动脚趾链里"除基准节"以外的骨
+    # 脚趾：FK_toes 驱动整条脚趾链（中节 100% + 近节 50%，与手指同规则）
     for suffix in (".L", ".R"):
         side = "L" if suffix == ".L" else "R"
         t1, t2 = _toe_chain(arm, side)
-        ctrl = f"FK_toe_link{suffix}"
+        ctrl = f"FK_toes{suffix}"
         if t1 is None or ctrl not in arm.data.bones:
             continue
-        for bone_name in (t1, t2):
+        for bone_name, infl in ((t2, 1.0), (t1, 0.5)):
             if not bone_name or bone_name not in arm.data.bones:
                 continue
             pb = arm.pose.bones[bone_name]
-            for old_c in [c for c in pb.constraints if c.name == "RP_toe_link"]:
+            for old_c in [c for c in pb.constraints if c.name in ("RP_toe_link", "RP_fk_toe")]:
                 pb.constraints.remove(old_c)
             con = pb.constraints.new('COPY_ROTATION')
-            con.name = "RP_toe_link"
+            con.name = "RP_fk_toe"
             con.target, con.subtarget = arm, ctrl
             con.owner_space = con.target_space = 'LOCAL'
-            con.influence = 1.0
+            con.influence = infl
             driven.append(bone_name)
+
+    # 脚掌滚动：球关节处的手柄，抬起脚掌同时把脚趾反向转回来（脚尖贴地）
+    for suffix in (".L", ".R"):
+        side = "L" if suffix == ".L" else "R"
+        t1, _t2 = _toe_chain(arm, side)
+        if t1 is None:
+            continue
+        roll_name = f"FK_footroll{suffix}"
+        if roll_name not in arm.data.bones:
+            continue
+        # 脚掌骨：优先 Foot.L/足首Ｌ 这类带侧后缀的名字
+        foot_bone = None
+        for cand in (f"Foot{suffix}", f"足首{suffix}", f"足首{suffix.replace('.', '_')}"):
+            if cand in arm.data.bones:
+                foot_bone = cand
+                break
+        if foot_bone is None:
+            continue
+        # 脚掌：用 Child Of 挂在球关节手柄上 → 绕球关节转，脚跟才会抬起
+        pb = arm.pose.bones[foot_bone]
+        for old_c in [c for c in pb.constraints if c.name == "RP_footroll"]:
+            pb.constraints.remove(old_c)
+        con = pb.constraints.new('CHILD_OF')
+        con.name = "RP_footroll"
+        con.target, con.subtarget = arm, roll_name
+        try:
+            con.set_inverse_pending = True
+        except Exception:
+            pass
+        con.influence = 1.0
+        # 脚趾：反向抵消，保持脚尖贴地
+        pt = arm.pose.bones[t1]
+        for old_c in [c for c in pt.constraints if c.name == "RP_toeflat"]:
+            pt.constraints.remove(old_c)
+        con2 = pt.constraints.new('COPY_ROTATION')
+        con2.name = "RP_toeflat"
+        con2.target, con2.subtarget = arm, roll_name
+        con2.owner_space = con2.target_space = 'LOCAL'
+        con2.mix_mode = 'ADD'
+        con2.use_x, con2.use_y, con2.use_z = True, False, False
+        con2.invert_x = True
+        con2.influence = 1.0
+        driven.append(t1)
 
     # 根控制器带动胯
     hips = _resolve(arm, "Hips")
