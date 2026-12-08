@@ -146,3 +146,30 @@ def pick_armature(mesh=None):
             return best
 
     return next((o for o in bpy.context.scene.objects if o.type == 'ARMATURE'), None)
+
+
+def tpose_angle(arm=None):
+    """上臂方向与水平的夹角（度）。≈0 表示 T 型站姿，30°+ 一般是 A 型。"""
+    import math
+    from mathutils import Vector
+
+    arm = arm or pick_armature()
+    if arm is None:
+        return None
+    best = None
+    for side in ("L", "R"):
+        b = arm.data.bones.get(f"UpperArm.{side}")
+        if b is None:
+            continue
+        d = (arm.matrix_world @ b.tail_local) - (arm.matrix_world @ b.head_local)
+        if d.length < 1e-6:
+            continue
+        d.normalize()
+        ang = math.degrees(math.acos(max(-1.0, min(1.0, abs(d.x)))))
+        best = ang if best is None else min(best, ang)
+    return best
+
+
+def is_tpose(arm=None, tol=20.0):
+    ang = tpose_angle(arm)
+    return (True, 0.0) if ang is None else (ang <= tol, ang)

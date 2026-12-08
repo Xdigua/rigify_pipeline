@@ -9,13 +9,20 @@ import math
 import bpy
 from mathutils import Quaternion
 
-from .base import store, pick_armature
+from .base import store, pick_armature, is_tpose
 
 
 def apply_finger_pose(armature_name=None, mode="grip", keyframe=False, curl_deg=None):
     arm = pick_armature(armature_name)
     if arm is None:
         return {"ok": False, "error": "没找到骨架"}
+    ok_t, ang = is_tpose(arm)
+    if not ok_t:
+        return {"ok": False,
+                "error": f"当前骨架不是 T 型站姿（上臂与水平夹角 {ang:.0f}°）",
+                "hint": "手型只支持 T 型：先把骨架摆成 T 型（或重新生成 T 型人体）再抓握",
+                "pose_deg": round(ang, 1)}
+
     grip = (mode or "grip").lower() not in ("spread", "open", "展开")
 
     chains = {}

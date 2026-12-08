@@ -339,11 +339,9 @@ class RP_PT_rig(bpy.types.Panel):
         col = self.layout.column(align=True)
 
         def _bind(box):
-            row0 = box.row(align=True)
-            row0.prop(sc, "rp_rig_pose", text="骨架姿态") if hasattr(sc, "rp_rig_pose") else None
-            op0 = row0.operator("rp.rig_from_mesh", text="★ 给模型建骨架",
-                                icon='OUTLINER_OB_ARMATURE')
-            op0.pose = getattr(sc, "rp_rig_pose", "auto")
+            op0 = box.operator("rp.rig_from_mesh", text="★ 给模型建骨架（仅 T 型）",
+                               icon='OUTLINER_OB_ARMATURE')
+            op0.pose = "t"
             r = box.row(align=True)
             r.operator("rp.build_rig", text="建 FK 骨架", icon='ARMATURE_DATA')
             r.operator("rp.build_ik_rig", text="建 IK 骨架", icon='CON_ARMATURE')

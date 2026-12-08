@@ -349,6 +349,24 @@ def rig_from_mesh(mesh_name=None, bones65=True, pose="auto"):
         return {"ok": False, "error": "没选中模型",
                 "hint": "先选中要绑骨的模型，或在 mesh_name 里写名字"}
 
+    # ===== 只支持 T 型站姿：先判姿态，不合格直接拒绝（连"复用已有骨架"也不放行）=====
+    _co = [mesh.matrix_world @ v.co for v in mesh.data.vertices]
+    if _co:
+        _zs = [c.z for c in _co]
+        _z0, _z1 = min(_zs), max(_zs)
+        _H = max(_z1 - _z0, 1e-6)
+        _hand = max(_co, key=lambda c: abs(c.x))
+        _band = [c for c in _co
+                 if abs(c.z - (_z0 + 0.82 * _H)) < 0.04 * _H and abs(c.x) > 0.04 * _H]
+        _shoulder = min(_band, key=lambda c: abs(c.x)) if _band else None
+        if _shoulder is not None:
+            drop = (_shoulder.z - _hand.z) / _H
+            if drop > 0.08:
+                return {"ok": False,
+                        "error": f"模型是 A 型站姿（手比肩低 {drop*100:.0f}% 身高），只支持 T 型",
+                        "hint": "先用「建人体」重新生成 T 型，或把手臂抬平（手与肩等高）后再点",
+                        "pose": "a", "drop": round(drop, 3), "mesh": mesh.name}
+
     from ..pipeline import make_vrm_human as MK
     from mathutils import Matrix
 
@@ -412,6 +430,29 @@ def rig_from_mesh(mesh_name=None, bones65=True, pose="auto"):
 
     # ---- B. MPFB 不可用 → 用同姿态的临时标准人体取骨位，按包围盒缩放 ----
     pose_det, arm_ang, arm_dir = _mesh_pose(mesh)
+    # 只支持 T 型站姿：A 型的手臂/手部位置对不上，直接拒绝（不再生成 A 模板）
+    # 更稳的判据：手比肩低超过身高 8% → 判为 A 型
+    _co = [mesh.matrix_world @ v.co for v in mesh.data.vertices]
+    _zs = [c.z for c in _co]
+    _z0, _z1 = min(_zs), max(_zs)
+    _H = max(_z1 - _z0, 1e-6)
+    _hand = max(_co, key=lambda c: abs(c.x))
+    _band = [c for c in _co if abs(c.z - (_z0 + 0.82 * _H)) < 0.04 * _H and abs(c.x) > 0.04 * _H]
+    _shoulder = min(_band, key=lambda c: abs(c.x)) if _band else None
+    if _shoulder is not None:
+        drop = (_shoulder.z - _hand.z) / _H
+        if drop > 0.08:
+            return {"ok": False,
+                    "error": f"模型是 A 型站姿（手比肩低 {drop*100:.0f}% 身高），只支持 T 型",
+                    "hint": "先用「建人体」重新生成 T 型，或把手臂抬平（手与肩等高）后再点",
+                    "drop": round(drop, 3), "mesh": mesh.name}
+
+    if arm_ang is not None and arm_ang > 20.0:
+        return {"ok": False,
+                "error": f"模型是 A 型站姿（手臂与水平夹角 {arm_ang:.0f}°），只支持 T 型",
+                "hint": "先把它摆成 T 型：用「建人体」重新生成 T 型，或在编辑/姿态里把手臂抬平后再点",
+                "pose_deg": round(arm_ang, 1),
+                "mesh": mesh.name}
     use_pose = pose_det if str(pose).lower() in ("auto", "", "none") else str(pose).lower()
     if arm is None:
         try:
