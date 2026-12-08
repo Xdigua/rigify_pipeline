@@ -723,6 +723,7 @@ class RP_PT_detail(bpy.types.Panel):
         # —— 手型（唯一保留的手指功能）
         box = col.box()
         box.label(text="手型", icon='HAND')
+        box.operator("rp.hand_subdiv", text="细分手指（抓握塌陷时用）", icon='MOD_SUBSURF')
         r = box.row(align=True)
         o1 = r.operator("rp.finger_pose", text="抓握", icon='FULLSCREEN_EXIT')
         o1.mode = "grip"

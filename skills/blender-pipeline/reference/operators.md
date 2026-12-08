@@ -43,6 +43,7 @@ result = json.loads(bpy.context.scene["rp_last_json"])["result"]
 | `finger_pose` | `rp.finger_pose` | 手指姿态 | mode, keyframe, armature_name | 写 |
 | `fit_garment` | `rp.fit_garment` | 服装/头发贴合 | offset | 写 |
 | `focus_bones` | `rp.focus_bones` | 只显示控制骨 / 变形骨 | show, armature_name | 写 |
+| `hand_subdiv` | `rp.hand_subdiv` | 细分手指 | cuts, mesh_name | 写 |
 | `ik_switch` | `rp.ik_switch` | IK/FK 开关 | limb, side, on | 写 |
 | `init_project` | `rp.init_project` | 初始化动作工程（四段目录 + LFS） | root, dry_run | 写 |
 | `inspect_scene` | `rp.inspect_scene` | 场景体检 | — | 读 |
@@ -120,6 +121,7 @@ result = json.loads(bpy.context.scene["rp_last_json"])["result"]
 | `rp.finger_pose` | 手指姿态 | 把手指摆成抓握或展开 |
 | `rp.fit_garment` | 服装/头发贴合 | 把身体的权重迁移到选中的衣服/头发上，并绑到同一骨架 |
 | `rp.focus_bones` | 只显示控制骨 / 变形骨 | 一键切换显示层：摆姿势看控制杆、刷权重看变形骨；顺手开启骨架前置显示 |
+| `rp.hand_subdiv` | 细分手指 | 手指区域加环线并平滑权重（抓握塌陷时用） |
 | `rp.ik_switch` | IK/FK 开关 | 把某条肢体在 IK 与 FK 之间切换（脚/手 × 左/右） |
 | `rp.init_project` | 初始化动作工程（四段目录 + LFS） | 创建 01_source/02_assets/03_work/04_export/05_docs，先写 LFS 规则再 git init |
 | `rp.inspect_scene` | 场景体检 | 只读：统计场景里的网格/骨架/三角面/贴图缺失/骨骼与权重概况 |

@@ -143,6 +143,20 @@ def _widget(kind, size, collection):
         vs = [bm.verts.new(p) for p in ((0, -size, 0), (size, 0, 0), (0, size, 0), (-size, 0, 0))]
         for i in range(4):
             bm.edges.new((vs[i], vs[(i + 1) % 4]))
+    elif kind == "ring":
+        # 环面落在 YZ 平面（垂直于骨骼本地 X = 滚动轴），带 4 根辐条看转角
+        segs = 32
+        for i in range(segs):
+            a0 = 2 * math.pi * i / segs
+            a1 = 2 * math.pi * (i + 1) / segs
+            v0 = bm.verts.new((0.0, math.cos(a0) * size, math.sin(a0) * size))
+            v1 = bm.verts.new((0.0, math.cos(a1) * size, math.sin(a1) * size))
+            bm.edges.new((v0, v1))
+        for a in (0, math.pi / 2, math.pi, 3 * math.pi / 2):
+            v0 = bm.verts.new((0.0, 0.0, 0.0))
+            v1 = bm.verts.new((0.0, math.cos(a) * size * 0.92, math.sin(a) * size * 0.92))
+            bm.edges.new((v0, v1))
+        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
     elif kind == "cross":
         v = [bm.verts.new(p) for p in ((-size, 0, 0), (size, 0, 0))]
         bm.edges.new(v)
@@ -182,7 +196,7 @@ def _ensure_widgets(arm):
     coll = _wgt_collection()
     cache = {}
     for kind, ratio in (("circle", 0.045), ("square", 0.030), ("diamond", 0.028),
-                        ("cross", 0.045), ("sphere", 0.035)):
+                        ("cross", 0.045), ("sphere", 0.035), ("ring", 0.055)):
         name = f"WGT_{kind}"
         want = base * ratio
         ob = bpy.data.objects.get(name)
@@ -642,6 +656,8 @@ def build_ik_rig(armature_name=None, foot_ik=True, hand_ik=False, spine_controls
             continue
         if name.startswith(POLE_PREFIX):
             pb.lock_rotation = (True, True, True)
+        elif name.startswith(f"{IK_PREFIX}footroll"):
+            pb.lock_rotation = (False, True, True)      # 只转滚动轴，可连续转
         elif name.startswith(IK_PREFIX):
             pb.lock_rotation = (True, True, False)
 
@@ -684,6 +700,8 @@ def build_ik_rig(armature_name=None, foot_ik=True, hand_ik=False, spine_controls
                 mapping[name] = "square"
             elif name.startswith(f"{POLE_PREFIX}"):
                 mapping[name] = "diamond"
+            elif name.startswith(f"{IK_PREFIX}footroll"):
+                mapping[name] = "ring"
             elif name.startswith(f"{IK_PREFIX}foot"):
                 mapping[name] = "circle"
             elif name.startswith(f"{IK_PREFIX}hand"):
