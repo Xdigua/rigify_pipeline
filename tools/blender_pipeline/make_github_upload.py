@@ -26,7 +26,8 @@ DOCS = ROOT / "docs"
 SKILL = ROOT / "blender-skills" / "local" / "blender-pipeline"
 TOOLS = ROOT / "tools" / "blender_pipeline"
 
-IGNORE = shutil.ignore_patterns("__pycache__", "*.pyc", ".git", "*.blend1", "*.blend2", "*.log", "Thumbs.db")
+IGNORE = shutil.ignore_patterns("__pycache__", "*.pyc", ".git", "*.blend1", "*.blend2",
+                            "*.log", "Thumbs.db", "_*.py", "_*.png", "_*.json", "*.png")
 
 
 def version():
