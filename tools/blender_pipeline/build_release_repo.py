@@ -262,6 +262,12 @@ GPL-3.0-or-later（`LICENSE`）。二次分发请保持开源并保留声明。
 
     write("CHANGELOG.md", f"""# 更新记录
 
+## 1.20.6
+- 修「骨架」面板 `NameError: name 'top' is not defined`（删一键流程时误删 box 定义）
+- 把 `rp_flow / rp_ui_compact / rp_ui_advanced` 迁到 rig_link，面板不再缺属性
+- **移除全部表情功能**（face_keys / face_pose / face_targets / face_target_list + 两个模块）
+- 静态审计新增：函数内 import 遮蔽、面板引用属性缺失 两条检查
+
 ## 1.20.5
 - 表情改用 MPFB target（eye-closure / mouth-open / mouth-corner-puller）：眨眼只动眼睑 115 顶点
 - 新增 `rp.face_targets` / `rp.face_target_list`；面板加「全开预览 / 清零」

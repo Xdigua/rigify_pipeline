@@ -272,6 +272,11 @@ CLASSES = (RP_OT_bind_rig,)
 
 
 def register_props():
+    bpy.types.Scene.rp_ui_compact = bpy.props.BoolProperty(name="简洁界面", default=True)
+    bpy.types.Scene.rp_ui_advanced = bpy.props.BoolProperty(name="进阶", default=False)
+    bpy.types.Scene.rp_flow = bpy.props.EnumProperty(
+        name='流程筛选', default='all',
+        items=[('all', '全部', ''), ('rig', '绑骨', ''), ('ctl', '控制', ''), ('check', '检查', '')])
     bpy.types.Scene.rp_rig_pose = bpy.props.EnumProperty(
         name="骨架姿态", default="auto",
         items=[("auto", "自动", "按模型手臂角度自动判断"),
@@ -280,5 +285,6 @@ def register_props():
 
 
 def unregister_props():
-    if hasattr(bpy.types.Scene, "rp_rig_pose"):
-        delattr(bpy.types.Scene, "rp_rig_pose")
+    for n in ("rp_rig_pose", "rp_flow", "rp_ui_compact", "rp_ui_advanced"):
+        if hasattr(bpy.types.Scene, n):
+            delattr(bpy.types.Scene, n)

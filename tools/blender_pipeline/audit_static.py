@@ -101,3 +101,27 @@ else:
 
 FAILURES = [x for x in (globals().get("FAILURES") or [])]
 FAILURES += shadow
+
+
+# ---------------------------------------------------------------- 场景属性缺失
+def check_missing_props():
+    """面板里 sc.rp_xxx 用到的属性，必须有某个模块在 register_props 里定义过。"""
+    panel = read(ROOT / "ui" / "panel.py")
+    used = set(re.findall(r"\bsc\.(rp_[a-z0-9_]+)", panel))
+    used |= set(re.findall(r'getattr\(sc,\s*"(rp_[a-z0-9_]+)"', panel))
+    defined = set()
+    for f in py_files():
+        t = read(f)
+        defined |= set(re.findall(r"Scene\.(rp_[a-z0-9_]+)\s*=", t))
+        defined |= set(re.findall(r"S\.(rp_[a-z0-9_]+)\s*=", t))
+    return sorted(used - defined)
+
+
+missing = check_missing_props()
+FAIL_MISSING_PROPS = missing
+print("\n== 7) 面板引用的场景属性 ==")
+if missing:
+    for name in missing:
+        print(f"  [错误] sc.{name} 面板在用，但没有模块定义它 → 面板会 NameError/AttributeError")
+else:
+    print("  [OK] 全部有定义")

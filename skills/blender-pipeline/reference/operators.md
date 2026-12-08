@@ -37,12 +37,8 @@ result = json.loads(bpy.context.scene["rp_last_json"])["result"]
 | `control_visible` | `rp.control_visible` | 显示/隐藏控制手柄 | mode, xray, set_xray | 写 |
 | `doctor` | `rp.doctor` | 体检（缺什么、怎么补） | — | 读 |
 | `env_check` | `rp.env_check` | 环境体检 | — | 读 |
-| `face_keys` | `rp.face_keys` | 建表情键 | mesh_name, blink_strength, mouth_drop, smile_lift | 写 |
 | `face_mirror` | `rp.face_mirror` | 左 → 右 同步 | — | 写 |
-| `face_pose` | `rp.face_pose` | 表情姿态 | blink, mouth, smile, keyframe | 写 |
 | `face_reset` | `rp.face_reset` | 面部全部回到 0.5 | — | 写 |
-| `face_target_list` | `rp.face_target_list` | 列出 MPFB 表情 target | — | 读 |
-| `face_targets` | `rp.face_targets` | 建表情键（MPFB target） | preset, target_name, scale, mesh_name | 写 |
 | `finger_corrective` | `rp.finger_corrective` | 手指校正形变（建键） | mesh_name, inflate, families | 写 |
 | `finger_pose` | `rp.finger_pose` | 手指姿态 | mode, keyframe, armature_name | 写 |
 | `fit_garment` | `rp.fit_garment` | 服装/头发贴合 | offset | 写 |
@@ -118,12 +114,8 @@ result = json.loads(bpy.context.scene["rp_last_json"])["result"]
 | `rp.control_visible` | 显示/隐藏控制手柄 | 一键显隐 IK/FK 控制骨（含自定义形状手柄），并可开 X-Ray |
 | `rp.doctor` | 体检（缺什么、怎么补） | 10 项前置检查（含图标与参数一致性），逐条给出「缺什么 / 怎么补」；不知道哪步报错时先点这个 |
 | `rp.env_check` | 环境体检 | 检查 MPFB2 / MMD Tools / VRM 是否可用（区分未安装与未启用） |
-| `rp.face_keys` | 建表情键 | 按头部区域生成 眨眼/张嘴/微笑 形态键，并接到 rp_blink / rp_mouth / rp_smile 驱动 |
 | `rp.face_mirror` | 左 → 右 同步 | 把每个左侧滑条的值复制到右侧，做左右对称的脸 |
-| `rp.face_pose` | 表情姿态 | 直接设置 rp_blink / rp_mouth / rp_smile 三个属性并插帧 |
 | `rp.face_reset` | 面部全部回到 0.5 | 把⑤ 捏脸里所有滑条重置成中性（0.5），不加载任何面部 target |
-| `rp.face_target_list` | 列出 MPFB 表情 target | 只读：列出可用的 MPFB 表情 target 名 |
-| `rp.face_targets` | 建表情键（MPFB target） | 用 MPFB 自带 target 生成真实的眨眼/张嘴/微笑形态键 |
 | `rp.finger_corrective` | 手指校正形变（建键） | 给每个指关节建一个"补肉"形态键，消掉 60°~90° 弯曲时的折痕；不用 driver，摆好姿势后用「按姿势写值」一键求解 |
 | `rp.finger_pose` | 手指姿态 | 把手指摆成抓握或展开 |
 | `rp.fit_garment` | 服装/头发贴合 | 把身体的权重迁移到选中的衣服/头发上，并绑到同一骨架 |

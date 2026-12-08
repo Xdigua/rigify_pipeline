@@ -545,6 +545,7 @@ class RP_PT_rig(bpy.types.Panel):
         bar.prop(sc, "rp_ui_advanced", text="", icon='TOOL_SETTINGS', toggle=True,
                  emboss=True)
 
+        top = col.box()
         # —— 第三行：结果摘要（永远画一行，没结果用占位，避免高度跳动）
         try:
             import json as _json
@@ -718,37 +719,6 @@ class RP_PT_detail(bpy.types.Panel):
         row.prop(sc, "rp_fit_offset", text="贴合偏移")
         op = box.operator("rp.fit_garment", text="★ 迁移权重并绑定", icon='LINKED')
         op.offset = sc.rp_fit_offset
-
-        # —— 表情
-        box = col.box()
-        box.label(text="表情（MPFB target）", icon='FACE_MAPS')
-        opT = box.operator("rp.face_targets", text="★ 建表情键（MPFB target）", icon='SHAPEKEY_DATA')
-        opT.preset = "basic"
-        opT.scale = 1.0
-        rt = box.row(align=True)
-        rt.operator("rp.face_target_list", text="列出 target", icon='VIEWZOOM')
-        box.label(text="几何推测版（备用）", icon='INFO')
-        op2 = box.operator("rp.face_keys", text="建几何表情键", icon='SHAPEKEY_DATA')
-        op2.blink_strength = sc.rp_face_blink
-        op2.mouth_drop = sc.rp_face_mouth
-        op2.smile_lift = sc.rp_face_smile
-        r = box.row(align=True)
-        r.prop(sc, "rp_face_blink", text="眨眼")
-        r.prop(sc, "rp_face_mouth", text="张嘴")
-        r.prop(sc, "rp_face_smile", text="微笑")
-        r3 = box.row(align=True)
-        op3 = r3.operator("rp.face_pose", text="应用表情", icon='CHECKMARK')
-        op3.blink = sc.rp_face_blink
-        op3.mouth = sc.rp_face_mouth
-        op3.smile = sc.rp_face_smile
-        op4 = r3.operator("rp.face_pose", text="全开预览", icon='HIDE_OFF')
-        op4.blink = 1.0
-        op4.mouth = 1.0
-        op4.smile = 1.0
-        op5 = r3.operator("rp.face_pose", text="清零", icon='X')
-        op5.blink = 0.0
-        op5.mouth = 0.0
-        op5.smile = 0.0
 
         # —— 手型（唯一保留的手指功能）
         box = col.box()
