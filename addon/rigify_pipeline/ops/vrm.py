@@ -142,7 +142,6 @@ class RP_OT_make_vrm_human(bpy.types.Operator):
             argv += ["--pose", self.pose]
         report = mk.make_vrm_human(argv)
         if report.get("ok") is False:
-            from .base import store
             store(report)
             self.report({'ERROR'}, report.get("error", "生成失败") + " ｜ " + (report.get("hint") or ""))
             return {'CANCELLED'}

@@ -109,7 +109,6 @@ def _rot_about(arm, bone_name, pivot, axis, deg):
 
 def _bend_chain(arm, upper, lower, end_bone, deg, want_sign, direction=1.0):
     """在 upper→lower→end 链上弯曲：deg 是**增量**，direction=+1 正弯、-1 还原。"""
-    from mathutils import Vector
     b_up = arm.data.bones.get(upper)
     b_lo = arm.data.bones.get(lower)
     if b_up is None or b_lo is None or abs(deg) < 1e-6:

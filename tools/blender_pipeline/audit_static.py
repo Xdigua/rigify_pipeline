@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """静态审查：算子 / dispatch / 面板 / 场景属性 / 文档 的一致性。"""
+import ast
 import pathlib
 import re
 
@@ -64,3 +65,39 @@ print("\n=== 界面块 ===")
 blocks = re.findall(r'def (_[a-z]+)\(box\)', panel_src)
 print("面板块:", blocks)
 print("compact 判断次数:", panel_src.count("rp_ui_compact"))
+
+
+# ---------------------------------------------------------------- 名称遮蔽审查
+def check_import_shadow():
+    """函数内 import 一个模块级已导入的同名符号 → 该符号在函数里变局部，别处用就 UnboundLocalError。"""
+    bad = []
+    for p in py_files():
+        text = read(p)
+        tree = ast.parse(text)
+        top_level = set()
+        for node in ast.walk(tree):
+            if isinstance(node, (ast.Import, ast.ImportFrom)) and getattr(node, "col_offset", 0) == 0:
+                for a in node.names:
+                    nm = a.asname or a.name.split(".")[0]
+                    top_level.add(nm)
+        for fn in [n for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))]:
+            for node in ast.walk(fn):
+                if isinstance(node, (ast.Import, ast.ImportFrom)) and getattr(node, "col_offset", 0) > 0:
+                    for a in node.names:
+                        nm = a.asname or a.name.split(".")[0]
+                        if nm in top_level:
+                            bad.append((p.name, getattr(node, "lineno", 0), nm))
+    return bad
+
+
+shadow = check_import_shadow()
+if shadow:
+    print("\n== 6) 函数内 import 遮蔽模块级符号 ==")
+    for f, ln, nm in shadow:
+        print(f"  [错误] {f}:{ln}  局部 import `{nm}` 遮蔽了模块级同名导入 → 可能 UnboundLocalError")
+else:
+    print("\n== 6) 函数内 import 遮蔽 ==")
+    print("  [OK] 无")
+
+FAILURES = [x for x in (globals().get("FAILURES") or [])]
+FAILURES += shadow

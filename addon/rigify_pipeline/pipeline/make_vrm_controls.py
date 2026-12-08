@@ -113,7 +113,6 @@ def _widget(shape="circle", radius=0.05, name="WGT_circle"):
     verts, edges = [], []
     if shape == "circle":
         seg = 24
-        import math
         for i in range(seg):
             a = 2 * math.pi * i / seg
             verts.append((math.cos(a) * radius, 0.0, math.sin(a) * radius))

@@ -262,6 +262,11 @@ GPL-3.0-or-later（`LICENSE`）。二次分发请保持开源并保留声明。
 
     write("CHANGELOG.md", f"""# 更新记录
 
+## 1.20.2
+- 修 
+p.make_vrm_human 的 UnboundLocalError: store（函数内 import 遮蔽了模块级导入）
+- udit_static.py 新增「函数内 import 遮蔽模块级符号」检查，顺手修掉 rig_prep / make_vrm_controls 两处同类隐患
+
 ## 1.20.0（动作功能移除 · 手型保留 · 权重/贴合/表情/原生物理）
 - **移除**：动作面板与全部动作算子（世界空间烘焙 / 重定向体检 / 动作体检 / 热点），仅保留「抓握 / 展开」
 
