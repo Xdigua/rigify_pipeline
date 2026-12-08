@@ -152,8 +152,9 @@ def _template_rig(mesh, name="VRM_Rig", pose="a"):
     for b in t_rig.data.bones:
         head = t_rig.matrix_world @ Vector(b.head_local)
         tail = t_rig.matrix_world @ Vector(b.tail_local)
+        zaxis = (b.matrix_local.to_3x3() @ Vector((0.0, 0.0, 1.0))).normalized()
         bones.append((b.name, head, tail, b.parent.name if b.parent else None,
-                      b.use_deform))
+                      b.use_deform, zaxis))
 
     tco = [t_mesh.matrix_world @ v.co for v in t_mesh.data.vertices]
     # 拓扑一致（顶点数相同）时，记下模板权重，稍后整体搬到目标网格
@@ -212,13 +213,18 @@ def _template_rig(mesh, name="VRM_Rig", pose="a"):
     bpy.ops.object.mode_set(mode='EDIT')
     eb = data.edit_bones
     made = {}
-    for bname, head, tail, _parent, use_deform in bones:
+    for bname, head, tail, _parent, use_deform, zaxis in bones:
         b = eb.new(bname)
         b.head = fit(head)
         b.tail = fit(tail)
+        # 关键：沿用模板的本地 Z 朝向，手指本地 X 才是真正的弯曲轴
+        try:
+            b.align_roll(zaxis)
+        except Exception:
+            pass
         b.use_deform = use_deform
         made[bname] = b
-    for bname, _h, _t, parent, _d in bones:
+    for bname, _h, _t, parent, _d, _roll in bones:
         if parent and parent in made:
             made[bname].parent = made[parent]
     bpy.ops.object.mode_set(mode='OBJECT')

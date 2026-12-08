@@ -284,9 +284,6 @@ CLASSES = (RP_OT_bind_rig,)
 
 
 def register_props():
-    bpy.types.Scene.rp_grip_deg = bpy.props.IntProperty(
-        name="弯曲总量", default=0, min=0, max=200,
-        description="0 = 用 1.20.0 原始分级（合计约 170°）；调小可让特写不那么干瘪")
     bpy.types.Scene.rp_ui_compact = bpy.props.BoolProperty(name="简洁界面", default=True)
     bpy.types.Scene.rp_ui_advanced = bpy.props.BoolProperty(name="进阶", default=False)
     bpy.types.Scene.rp_flow = bpy.props.EnumProperty(
@@ -300,6 +297,6 @@ def register_props():
 
 
 def unregister_props():
-    for n in ("rp_rig_pose", "rp_flow", "rp_ui_compact", "rp_ui_advanced", "rp_grip_deg"):
+    for n in ("rp_rig_pose", "rp_flow", "rp_ui_compact", "rp_ui_advanced"):
         if hasattr(bpy.types.Scene, n):
             delattr(bpy.types.Scene, n)

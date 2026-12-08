@@ -724,10 +724,7 @@ class RP_PT_detail(bpy.types.Panel):
         box = col.box()
         box.label(text="手型", icon='HAND')
         r = box.row(align=True)
-        if hasattr(sc, "rp_grip_deg"):
-            r.prop(sc, "rp_grip_deg", text="弯曲总量")
         o1 = r.operator("rp.finger_pose", text="抓握", icon='FULLSCREEN_EXIT')
-        o1.curl_deg = getattr(sc, "rp_grip_deg", 0)
         o1.mode = "grip"
         o2 = r.operator("rp.finger_pose", text="展开", icon='FULLSCREEN_ENTER')
         o2.mode = "spread"
