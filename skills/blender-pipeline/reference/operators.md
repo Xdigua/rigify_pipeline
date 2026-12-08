@@ -74,7 +74,7 @@ result = json.loads(bpy.context.scene["rp_last_json"])["result"]
 | `quick_fix_weights` | `rp.quick_fix_weights` | 一键修权重（11 步链） | — | 写 |
 | `rig_audit_standard` | `rp.rig_audit_standard` | 骨架一致性检查 | armature_name | 读 |
 | `rig_fix_standard` | `rp.rig_fix_standard` | 补齐到 65 骨 | rename | 写 |
-| `rig_from_mesh` | `rp.rig_from_mesh` | 给模型建骨架 | mesh_name, bones65 | 写 |
+| `rig_from_mesh` | `rp.rig_from_mesh` | 给模型建骨架 | mesh_name, bones65, pose | 写 |
 | `rig_normalize` | `rp.rig_normalize` | 归正骨架 | — | 写 |
 | `rig_pose` | `rp.rig_pose` | 切换 A/T Pose | pose | 写 |
 | `rig_prebend` | `rp.rig_prebend` | 预弯并烘焙 | knee_deg, elbow_deg, bake | 写 |
@@ -87,7 +87,6 @@ result = json.loads(bpy.context.scene["rp_last_json"])["result"]
 | `update_finger_corrective` | `rp.update_finger_corrective` | 按姿势写校正值 | mesh_name, strength, max_angle | 写 |
 | `weight_hotspots` | `rp.weight_hotspots` | 形变热点定位 | step, top | 读 |
 | `weight_step` | `rp.weight_step` | 权重单步 | step, mesh_name, dry_run | 写 |
-| `workflow_run` | `rp.workflow_run` | 一键流程 | fill_65, prebend, twist, ik, foot_ik, hand_ik, target | 写 |
 
 ## 三、全部算子
 
@@ -167,7 +166,6 @@ result = json.loads(bpy.context.scene["rp_last_json"])["result"]
 | `rp.update_finger_corrective` | 按姿势写校正值 | 读当前手指关节角度，把每个校正形态键的值写进去（可再烘进动作） |
 | `rp.weight_hotspots` | 形变热点定位 | 只读：沿现有动画跨帧扫边长拉伸，列出最糟顶点坐标 + 主导顶点组（给手刷权重定位） |
 | `rp.weight_step` | 权重单步 | 跑权重链里的任意一步（排查/微调用）：削越界、指甲、拇指、胯平衡、圆柱化、躯干平滑、关节带、胯盒子、膝肘平滑、镜像、归一化 |
-| `rp.workflow_run` | 一键流程 | 归正 → 补 65 骨 → 预弯 → 扭转 → IK 控制层，一条命令走完 |
 
 ## 四、调用纪律
 

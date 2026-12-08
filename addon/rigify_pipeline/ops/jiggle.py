@@ -77,6 +77,8 @@ def add_jiggle_bones(mesh_name=None, armature_name=None, parts=("chest", "glute"
         arm.select_set(True)
         if bpy.context.mode != 'OBJECT':
             bpy.ops.object.mode_set(mode='OBJECT')
+        # 编辑骨骼前必须真正进入 EDIT 模式（否则 eb 是只读的，eb.new 会抛 RuntimeError）
+        bpy.ops.object.mode_set(mode='EDIT')
         eb = arm.data.edit_bones
         for part in parts:
             spec = PARTS.get(part)
@@ -175,3 +177,14 @@ class RP_OT_add_jiggle(bpy.types.Operator):
 
 
 CLASSES = (RP_OT_add_jiggle,)
+
+
+def register_props():
+    bpy.types.Scene.rp_jiggle_part = bpy.props.EnumProperty(
+        name="抖动部位", default="both",
+        items=[("both", "胸 + 臀", ""), ("chest", "只胸", ""), ("glute", "只臀", "")])
+
+
+def unregister_props():
+    if hasattr(bpy.types.Scene, "rp_jiggle_part"):
+        delattr(bpy.types.Scene, "rp_jiggle_part")

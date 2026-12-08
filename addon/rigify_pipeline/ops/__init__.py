@@ -21,7 +21,6 @@ from .ik_controls import CLASSES as IKCTL
 from .rig_standard import CLASSES as MIXPAR
 from .rig_prep import CLASSES as RIGPREP
 from .rig_pose import CLASSES as RIGPOSE
-from .workflow import CLASSES as WORKFLOW
 from .rig_link import CLASSES as RIG_LINK
 from .rig_from_mesh import CLASSES as RIG_FROM_MESH
 from .rig_twist import CLASSES as RIGTWIST
@@ -50,7 +49,7 @@ from .chain_weights import CLASSES as CHAINW
 from .shape_mod import CLASSES as SHAPEMOD
 from .bulge_template import CLASSES as BULGETPL
 
-CLASSES = ENVCHK + FINGER + WPRUNE + CTRLVIS + GARMENT + NATIVEPHYS + FACERIG + ASSETLIB + WORKFLOW + RIG_LINK + RIG_FROM_MESH + RIGPOSE + RIGTWIST + RIGIFY + RIGPREP + MIXPAR + IKCTL + WEIGHTSTEP + FACEOPS + PREVIEW + PRESET + CHAIN + CHAINW + SHAPEMOD + BULGETPL + BUILDRIG + MODELSRC + JOINTFIX + CORRECTIVE + CORE + PREFLIGHT + DOCTOR + JIGGLE + VIEWTOOLS + MATERIAL + PHYSICS + REGION + SMOOTH + SPINE + SYMMETRY + MMD + WHITE + PROJECT + VRM + DISPATCH
+CLASSES = ENVCHK + FINGER + WPRUNE + CTRLVIS + GARMENT + NATIVEPHYS + FACERIG + ASSETLIB + RIG_LINK + RIG_FROM_MESH + RIGPOSE + RIGTWIST + RIGIFY + RIGPREP + MIXPAR + IKCTL + WEIGHTSTEP + FACEOPS + PREVIEW + PRESET + CHAIN + CHAINW + SHAPEMOD + BULGETPL + BUILDRIG + MODELSRC + JOINTFIX + CORRECTIVE + CORE + PREFLIGHT + DOCTOR + JIGGLE + VIEWTOOLS + MATERIAL + PHYSICS + REGION + SMOOTH + SPINE + SYMMETRY + MMD + WHITE + PROJECT + VRM + DISPATCH
 
 
 def _purge_legacy():
@@ -77,7 +76,7 @@ def register():
         bpy.utils.register_class(cls)
     for mod in ("viewtools", "build_rig", "vrm", "core", "weight_step", "physics", "asset_lib", "face_rig", "native_physics", "garment",
                 "preset_ops", "chain_weights", "chain", "shape_mod", "bulge_template",
-                "ik_controls", "rig_standard", "rig_prep", "rig_pose", "workflow", "finger_pose", "env_check"):
+                "ik_controls", "rig_standard", "rig_prep", "rig_pose", "rig_link", "finger_pose", "env_check", "rig_link", "jiggle"):
         try:
             mod_obj = __import__(f"{__name__}.{mod}", fromlist=["register_props"])
             mod_obj.register_props()
@@ -88,7 +87,7 @@ def register():
 def unregister():
     for mod in ("core", "vrm", "build_rig", "viewtools", "physics", "preset_ops",
             "shape_mod", "bulge_template", "chain_weights", "chain",
-            "ik_controls", "rig_standard", "rig_prep", "rig_pose", "workflow", "finger_pose", "env_check"):
+            "ik_controls", "rig_standard", "rig_prep", "rig_pose", "rig_link", "finger_pose", "env_check", "rig_link", "jiggle"):
         try:
             mod_obj = __import__(f"{__name__}.{mod}", fromlist=["unregister_props"])
             mod_obj.unregister_props()

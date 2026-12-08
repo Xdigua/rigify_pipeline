@@ -23,7 +23,6 @@ CATEGORY = "管线"
 # 摘要行用的中文动作名（避免出现 "rp.xxx" 或笼统的"完成"）
 _OP_LABEL = {
     "rp.make_vrm_human": "生成角色",
-    "rp.workflow_run": "一键流程",
     "rp.rig_prebend": "预弯烘焙",
     "rp.prebend_reset": "还原预弯",
     "rp.align_ground": "贴地对齐",
@@ -340,8 +339,11 @@ class RP_PT_rig(bpy.types.Panel):
         col = self.layout.column(align=True)
 
         def _bind(box):
-            box.operator("rp.rig_from_mesh", text="★ 给模型建骨架（模型→骨架）",
-                         icon='OUTLINER_OB_ARMATURE')
+            row0 = box.row(align=True)
+            row0.prop(sc, "rp_rig_pose", text="骨架姿态")
+            op0 = row0.operator("rp.rig_from_mesh", text="★ 给模型建骨架",
+                                icon='OUTLINER_OB_ARMATURE')
+            op0.pose = sc.rp_rig_pose
             r = box.row(align=True)
             r.operator("rp.build_rig", text="建 FK 骨架", icon='ARMATURE_DATA')
             r.operator("rp.build_ik_rig", text="建 IK 骨架", icon='CON_ARMATURE')
@@ -425,6 +427,10 @@ class RP_PT_rig(bpy.types.Panel):
             rv.operator("rp.control_visible", text="显示手柄", icon='HIDE_OFF').mode = 'show'
             rv.operator("rp.control_visible", text="隐藏手柄", icon='HIDE_ON').mode = 'hide'
             rv.operator("rp.rig_unmute", text="解冻", icon='UNLOCKED')
+            rj = box.row(align=True)
+            rj.prop(sc, "rp_jiggle_part", text="")
+            oj = rj.operator("rp.add_jiggle_bones", text="加抖动骨", icon='MOD_SIMPLEDEFORM')
+            oj.parts = sc.rp_jiggle_part
             op = box.operator("rp.build_ik_rig", text="★ 建 IK 控制骨架", icon='CON_ARMATURE')
             op.foot_ik = sc.rp_ik_foot
             op.hand_ik = sc.rp_ik_hand
@@ -539,17 +545,6 @@ class RP_PT_rig(bpy.types.Panel):
         bar.prop(sc, "rp_ui_advanced", text="", icon='TOOL_SETTINGS', toggle=True,
                  emboss=True)
 
-        # —— 第二行：一键流程
-        top = col.box()
-        op = top.operator("rp.workflow_run", text="★ 一键流程（自动判断骨架类型）",
-                          icon='PLAY')
-        op.fill_65 = getattr(sc, "rp_wf_fill65", True)
-        op.prebend = getattr(sc, "rp_wf_prebend", True)
-        op.twist = getattr(sc, "rp_wf_twist", True)
-        op.ik = getattr(sc, "rp_wf_ik", True)
-        op.foot_ik = sc.rp_ik_foot
-        op.hand_ik = sc.rp_ik_hand
-
         # —— 第三行：结果摘要（永远画一行，没结果用占位，避免高度跳动）
         try:
             import json as _json
@@ -585,10 +580,6 @@ class RP_PT_rig(bpy.types.Panel):
         # —— 进阶开关（放最下面，切换它不会挤到上面的按钮）
         if adv:
             wr = top.row(align=True)
-            wr.prop(sc, "rp_wf_fill65", text="补 65")
-            wr.prop(sc, "rp_wf_prebend", text="预弯")
-            wr.prop(sc, "rp_wf_twist", text="扭转")
-            wr.prop(sc, "rp_wf_ik", text="IK")
         if flow in ("all", "rig"):
             _sec(col, "骨架")
             _safe(_bind, col.box(), "绑定/建骨架")
@@ -739,10 +730,19 @@ class RP_PT_detail(bpy.types.Panel):
         r.prop(sc, "rp_face_blink", text="眨眼")
         r.prop(sc, "rp_face_mouth", text="张嘴")
         r.prop(sc, "rp_face_smile", text="微笑")
-        op3 = box.operator("rp.face_pose", text="应用表情", icon='CHECKMARK')
+        r3 = box.row(align=True)
+        op3 = r3.operator("rp.face_pose", text="应用表情", icon='CHECKMARK')
         op3.blink = sc.rp_face_blink
         op3.mouth = sc.rp_face_mouth
         op3.smile = sc.rp_face_smile
+        op4 = r3.operator("rp.face_pose", text="全开预览", icon='HIDE_OFF')
+        op4.blink = 1.0
+        op4.mouth = 1.0
+        op4.smile = 1.0
+        op5 = r3.operator("rp.face_pose", text="清零", icon='X')
+        op5.blink = 0.0
+        op5.mouth = 0.0
+        op5.smile = 0.0
 
         # —— 手型（唯一保留的手指功能）
         box = col.box()

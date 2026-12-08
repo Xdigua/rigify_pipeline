@@ -269,3 +269,16 @@ class RP_OT_bind_rig(bpy.types.Operator):
 
 
 CLASSES = (RP_OT_bind_rig,)
+
+
+def register_props():
+    bpy.types.Scene.rp_rig_pose = bpy.props.EnumProperty(
+        name="骨架姿态", default="auto",
+        items=[("auto", "自动", "按模型手臂角度自动判断"),
+               ("t", "T-Pose", "手臂水平"),
+               ("a", "A-Pose", "手臂下垂 40°")])
+
+
+def unregister_props():
+    if hasattr(bpy.types.Scene, "rp_rig_pose"):
+        delattr(bpy.types.Scene, "rp_rig_pose")

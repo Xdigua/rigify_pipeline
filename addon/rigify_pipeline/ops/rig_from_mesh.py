@@ -107,13 +107,38 @@ def _procedural_rig(mesh, name="VRM_Rig"):
     return arm
 
 
-def _template_rig(mesh, name="VRM_Rig"):
+def _mesh_pose(mesh):
+    """按手臂方向判断模型是 T 还是 A：返回 ("t"|"a", 夹角°, 手臂方向)。"""
+    import math
+    from mathutils import Vector
+    co = [mesh.matrix_world @ v.co for v in mesh.data.vertices]
+    zs = [c.z for c in co]
+    z0, z1 = min(zs), max(zs)
+    H = z1 - z0
+    if H <= 1e-6:
+        return "a", 45.0, None
+    hand = max(co, key=lambda c: abs(c.x))
+    shoulder_z = z0 + 0.80 * H
+    band = [c for c in co if abs(c.z - shoulder_z) < 0.035 * H and abs(c.x) > 0.05 * H]
+    if not band:
+        return "a", 45.0, None
+    # 肩关节 ≈ 最靠近身体的那些点
+    sh = min(band, key=lambda c: abs(c.x))
+    d = (hand - sh)
+    if d.length < 1e-6:
+        return "a", 45.0, None
+    d.normalize()
+    ang = math.degrees(math.acos(max(-1.0, min(1.0, abs(d.x)))))
+    return ("t" if ang < 18.0 else "a"), ang, d
+
+
+def _template_rig(mesh, name="VRM_Rig", pose="a"):
     """临时生成一个标准人体，取它的 65 骨位置，按目标网格包围盒缩放后建骨。"""
     from ..pipeline import make_vrm_human as MK
     from mathutils import Matrix, Vector
 
     before = set(bpy.data.objects)
-    rep = MK.make_vrm_human(["--pose", "a"])
+    rep = MK.make_vrm_human(["--pose", str(pose)])
     t_rig = bpy.data.objects.get(rep.get("vrm_rig") or "")
     t_mesh = None
     if t_rig is not None:
@@ -183,7 +208,7 @@ def _template_rig(mesh, name="VRM_Rig"):
     return arm, "模板缩放"
 
 
-def rig_from_mesh(mesh_name=None, bones65=True):
+def rig_from_mesh(mesh_name=None, bones65=True, pose="auto"):
     mesh = bpy.data.objects.get(mesh_name) if mesh_name else bpy.context.view_layer.objects.active
     if mesh is None or mesh.type != 'MESH':
         sel = [o for o in bpy.context.selected_objects if o.type == 'MESH']
@@ -253,10 +278,12 @@ def rig_from_mesh(mesh_name=None, bones65=True):
         except Exception:
             arm = None
 
-    # ---- B. MPFB 不可用（helper 被删/报错）→ 用临时标准人体取骨位，按包围盒缩放 ----
+    # ---- B. MPFB 不可用 → 用同姿态的临时标准人体取骨位，按包围盒缩放 ----
+    pose_det, arm_ang, arm_dir = _mesh_pose(mesh)
+    use_pose = pose_det if str(pose).lower() in ("auto", "", "none") else str(pose).lower()
     if arm is None:
         try:
-            arm, how = _template_rig(mesh, name="VRM_Rig")
+            arm, how = _template_rig(mesh, name="VRM_Rig", pose=use_pose)
         except Exception as exc:
             return {"ok": False, "error": f"模板建骨失败：{type(exc).__name__}",
                     "hint": "请用「建模 ▸ 模式：模型 + 骨架」重新生成一次（自带 65 骨）",
@@ -275,8 +302,31 @@ def rig_from_mesh(mesh_name=None, bones65=True):
         except Exception:
             made65 = None
 
+    # 匹配度：目标骨上臂方向 vs 网格手臂方向
+    match_deg = None
+    try:
+        import math
+        from mathutils import Vector
+        if arm_dir is not None:
+            best = None
+            for name in ("UpperArm.L", "UpperArm.R"):
+                b = arm.data.bones.get(name)
+                if b is None:
+                    continue
+                bd = ((arm.matrix_world @ b.tail_local)
+                      - (arm.matrix_world @ b.head_local)).normalized()
+                a = math.degrees(arm_dir.angle(bd))
+                a = min(a, 180.0 - a)
+                if best is None or a < best:
+                    best = a
+            match_deg = round(best, 1) if best is not None else None
+    except Exception:
+        match_deg = None
+
     return {"ok": True, "armature": arm.name, "mesh": mesh.name, "steps": steps,
             "bones": len(arm.data.bones),
+            "pose_used": use_pose, "pose_detected": pose_det,
+            "mesh_arm_deg": round(arm_ang, 1), "match_deg": match_deg,
             "bones65": ({"before": made65.get("before"), "after": made65.get("after")}
                         if made65 else None),
             "summary": "%s 已建骨架 %s（%d 骨）并绑定"
@@ -291,10 +341,14 @@ class RP_OT_rig_from_mesh(bpy.types.Operator):
     bl_options = {'REGISTER', 'UNDO'}
 
     mesh_name: bpy.props.StringProperty(name="网格名", default="")
+    pose: bpy.props.EnumProperty(
+        name="骨架姿态", default="auto",
+        items=[("auto", "自动", "按模型手臂角度自动判断"),
+               ("t", "T-Pose", "手臂水平"), ("a", "A-Pose", "手臂下垂")])
     bones65: bpy.props.BoolProperty(name="补齐 65 骨", default=True)
 
     def execute(self, context):
-        rep = rig_from_mesh(self.mesh_name or None, self.bones65)
+        rep = rig_from_mesh(self.mesh_name or None, self.bones65, self.pose)
         store(rep)
         if not rep.get("ok"):
             self.report({'ERROR'}, rep.get("error", "失败"))
