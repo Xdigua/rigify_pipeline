@@ -156,6 +156,13 @@ def _template_rig(mesh, name="VRM_Rig", pose="a"):
                       b.use_deform))
 
     tco = [t_mesh.matrix_world @ v.co for v in t_mesh.data.vertices]
+    # 拓扑一致（顶点数相同）时，记下模板权重，稍后整体搬到目标网格
+    t_weights = None
+    if len(t_mesh.data.vertices) == len(mesh.data.vertices):
+        gnames = [g.name for g in t_mesh.vertex_groups]
+        t_weights = []
+        for v in t_mesh.data.vertices:
+            t_weights.append({gnames[g.group]: g.weight for g in v.groups if g.weight > 1e-4})
     tz0, tz1 = min(c.z for c in tco), max(c.z for c in tco)
     tx = (min(c.x for c in tco) + max(c.x for c in tco)) * 0.5
     ty = (min(c.y for c in tco) + max(c.y for c in tco)) * 0.5
@@ -172,8 +179,28 @@ def _template_rig(mesh, name="VRM_Rig", pose="a"):
     uy = (min(c.y for c in uco) + max(c.y for c in uco)) * 0.5
     sc = (uz1 - uz0) / max(tz1 - tz0, 1e-6)
 
-    def fit(p):
+    def fit_scale(p):
         return Vector((ux + (p.x - tx) * sc, uy + (p.y - ty) * sc, uz0 + (p.z - tz0) * sc))
+
+    mesh_pt = None
+    if t_weights is not None:
+        from mathutils import kdtree
+        kd = kdtree.KDTree(len(tco))
+        for i, c in enumerate(tco):
+            kd.insert(c, i)
+        kd.balance()
+
+        def mesh_pt(p):
+            _co, idx, _d = kd.find(p)
+            if idx is None or idx >= len(uco):
+                return fit_scale(p)
+            return uco[idx]
+
+        def fit(p):
+            return mesh_pt(p)
+    else:
+        def fit(p):
+            return fit_scale(p)
 
     data = bpy.data.armatures.new(name)
     arm = bpy.data.objects.new(name, data)
@@ -196,16 +223,39 @@ def _template_rig(mesh, name="VRM_Rig", pose="a"):
             made[bname].parent = made[parent]
     bpy.ops.object.mode_set(mode='OBJECT')
 
-    for o in bpy.context.view_layer.objects:
-        o.select_set(False)
-    mesh.select_set(True)
-    arm.select_set(True)
-    bpy.context.view_layer.objects.active = arm
-    try:
-        bpy.ops.object.parent_set(type='ARMATURE_AUTO')
-    except Exception:
-        pass
-    return arm, "模板缩放"
+    how = "模板缩放"
+    if t_weights is not None:
+        # 顶点一一对应 → 连 MPFB 的权重一起搬过来（抓握才有正常变形）
+        for gname in {n for d in t_weights for n in d}:
+            if gname not in mesh.vertex_groups:
+                mesh.vertex_groups.new(name=gname)
+        for i, d in enumerate(t_weights):
+            if i >= len(mesh.data.vertices):
+                break
+            for gname, w in d.items():
+                mesh.vertex_groups[gname].add([i], w, 'REPLACE')
+        md = mesh.modifiers.new("Armature", 'ARMATURE')
+        md.object = arm
+        md.use_vertex_groups = True
+        md.use_deform_preserve_volume = True
+        if mesh.parent != arm:
+            mw = mesh.matrix_world.copy()
+            mesh.parent = arm
+            mesh.matrix_parent_inverse = arm.matrix_world.inverted()
+            mesh.matrix_world = mw
+        how = "模板顶点对应（含权重）"
+
+    if t_weights is None:
+        for o in bpy.context.view_layer.objects:
+            o.select_set(False)
+        mesh.select_set(True)
+        arm.select_set(True)
+        bpy.context.view_layer.objects.active = arm
+        try:
+            bpy.ops.object.parent_set(type='ARMATURE_AUTO')
+        except Exception:
+            pass
+    return arm, how
 
 
 def rig_from_mesh(mesh_name=None, bones65=True, pose="auto"):

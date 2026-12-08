@@ -134,11 +134,15 @@ class RP_OT_finger_pose(bpy.types.Operator):
 
     mode: bpy.props.EnumProperty(name="姿态", items=[
         ("grip", "抓握", "手指弯曲成握持"), ("spread", "展开", "手指伸直张开")], default="grip")
+    curl_deg: bpy.props.IntProperty(
+        name="弯曲总量", default=0, min=0, max=200,
+        description="0 = 用 1.20.0 原始分级（合计约 170°）")
     keyframe: bpy.props.BoolProperty(name="插入关键帧", default=False)
     armature_name: bpy.props.StringProperty(name="骨架", default="")
 
     def execute(self, context):
-        rep = apply_finger_pose(self.armature_name or None, self.mode, self.keyframe)
+        rep = apply_finger_pose(self.armature_name or None, self.mode, self.keyframe,
+                               (self.curl_deg or None))
         store(rep)
         if not rep.get("ok"):
             self.report({'ERROR'}, rep.get("error", "失败"))
