@@ -225,15 +225,91 @@ def _template_rig(mesh, name="VRM_Rig", pose="a"):
 
     how = "模板缩放"
     if t_weights is not None:
-        # 顶点一一对应 → 连 MPFB 的权重一起搬过来（抓握才有正常变形）
-        for gname in {n for d in t_weights for n in d}:
+        # 顶点一一对应 → 把模板权重搬过来，但**只搬新骨架里存在的骨**
+        bone_names = {b.name for b in arm.data.bones}
+        for gname in {n for d in t_weights for n in d if n in bone_names}:
             if gname not in mesh.vertex_groups:
                 mesh.vertex_groups.new(name=gname)
+        dropped = 0
+        orphans = []
         for i, d in enumerate(t_weights):
             if i >= len(mesh.data.vertices):
                 break
-            for gname, w in d.items():
-                mesh.vertex_groups[gname].add([i], w, 'REPLACE')
+            keep = {n: w for n, w in d.items() if n in bone_names}
+            if not keep:
+                orphans.append(i)
+                continue
+            tot = sum(keep.values()) or 1.0
+            dropped += len(d) - len(keep)
+            for gname, w in keep.items():
+                mesh.vertex_groups[gname].add([i], w / tot, 'REPLACE')
+
+        # 没权重可搬的顶点：按最近骨补满权重（不能留空，否则会撕出碎片）
+        if orphans:
+            segs = []
+            for b in arm.data.bones:
+                if not b.use_deform:
+                    continue
+                segs.append((b.name,
+                             arm.matrix_world @ b.head_local,
+                             arm.matrix_world @ b.tail_local))
+            for i in orphans:
+                pt = mesh.matrix_world @ mesh.data.vertices[i].co
+                best, bd = None, 1e9
+                for name, a, c in segs:
+                    ab = c - a
+                    t = 0.0 if ab.length_squared < 1e-12 else \
+                        max(0.0, min(1.0, (pt - a).dot(ab) / ab.length_squared))
+                    d2 = (pt - (a + ab * t)).length
+                    if d2 < bd:
+                        best, bd = name, d2
+                if best:
+                    if best not in mesh.vertex_groups:
+                        mesh.vertex_groups.new(name=best)
+                    mesh.vertex_groups[best].add([i], 1.0, 'REPLACE')
+        # 清掉没有对应骨的残留组（否则归一化会把它们算进去）
+        for vg in list(mesh.vertex_groups):
+            if vg.name not in bone_names:
+                mesh.vertex_groups.remove(vg)
+        # 指尖顶点带 Hand.* 权重会让抓握撕开裂口 → 清掉并归一化
+        try:
+            finger_keys = ("index", "middle", "ring", "little", "thumb")
+            names = {g.index: g.name for g in mesh.vertex_groups}
+            hand_gi = {g.index for g in mesh.vertex_groups if g.name in ("Hand.L", "Hand.R")}
+            finger_gi = {g.index for g in mesh.vertex_groups
+                         if any(k in g.name.lower() for k in finger_keys)}
+            # 腕骨位置：离它超过"掌长"的顶点不该再受 Hand 影响
+            wrist = {}
+            for side in ("L", "R"):
+                hb = arm.data.bones.get(f"Hand.{side}")
+                if hb:
+                    wrist[side] = arm.matrix_world @ hb.head_local
+            for v in mesh.data.vertices:
+                fw = sum(g.weight for g in v.groups if g.group in finger_gi)
+                hw = sum(g.weight for g in v.groups if g.group in hand_gi)
+                far = False
+                if hw > 0.01 and wrist:
+                    pv = mesh.matrix_world @ v.co
+                    side = "L" if pv.x >= 0 else "R"
+                    w = wrist.get(side)
+                    if w is not None and (pv - w).length > 0.09:
+                        far = True
+                if hw > 0.01 and (fw > 0.05 or far):
+                    for g in list(v.groups):
+                        if g.group in hand_gi:
+                            mesh.vertex_groups[names[g.group]].remove([v.index])
+            prev = bpy.context.view_layer.objects.active
+            bpy.context.view_layer.objects.active = mesh
+            try:
+                bpy.ops.object.vertex_group_normalize_all(group_select_mode='ALL',
+                                                         lock_active=False)
+            except Exception:
+                pass
+            if prev is not None:
+                bpy.context.view_layer.objects.active = prev
+        except Exception:
+            pass
+
         md = mesh.modifiers.new("Armature", 'ARMATURE')
         md.object = arm
         md.use_vertex_groups = True

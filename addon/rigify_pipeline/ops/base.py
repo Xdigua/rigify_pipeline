@@ -107,7 +107,18 @@ def clean_error(exc):
     return text.splitlines()[0] if text else "算子执行失败"
 
 def pick_armature(mesh=None):
-    """选骨架：激活 > 选中 > 当前网格的骨架修改器 > 顶点组命中最多的 > 场景第一个。"""
+    """选骨架：显式名字/对象 > 激活 > 选中 > 网格的骨架修改器 > 顶点组命中最多 > 场景第一个。
+
+    第一个参数历史上既传过网格对象、也传过骨架名字，这里两种都接受。
+    """
+    if isinstance(mesh, str):
+        ob = bpy.data.objects.get(mesh)
+        if ob is not None and ob.type == 'ARMATURE':
+            return ob
+        mesh = None
+    if mesh is not None and getattr(mesh, "type", None) == "ARMATURE":
+        return mesh
+
     act = bpy.context.view_layer.objects.active
     if act is not None and act.type == 'ARMATURE':
         return act
