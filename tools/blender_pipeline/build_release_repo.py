@@ -262,6 +262,11 @@ GPL-3.0-or-later（`LICENSE`）。二次分发请保持开源并保留声明。
 
     write("CHANGELOG.md", f"""# 更新记录
 
+## 1.20.8
+- 手指控制骨：位置+取向对准第 2 根手指骨，驱动近节与远节（中节为枢轴）；parent 在链外避免循环依赖
+- 脚趾联动：新增 `FK_toe_link.L/R`，驱动整条脚趾链
+- 总控制骨方向修正：`FK_master` 取向与 Hips 一致，转 30° → Hips 30°（轴同向度 1.00）
+
 ## 1.20.7
 - 手指控制骨改挂「从手掌数第二根」：中节 100% + 近节 50%，转手柄整根手指自然卷曲
 - 新增 `_finger_chain` / `_next_seg`，兼容 VRM（Proximal/Intermediate/Distal）与 MMD（人指１/２/３）

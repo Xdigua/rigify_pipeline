@@ -126,6 +126,26 @@ def _finger_root(arm, finger, side):
     return None
 
 
+def _toe_chain(arm, side):
+    """脚趾链（Toes → 其子骨），返回 (第1节, 第2节或 None)。"""
+    suffix = "." + side
+    t1 = None
+    for cand in (f"Toes{suffix}", f"toe{suffix}", f"つま先{suffix}"):
+        if cand in arm.data.bones:
+            t1 = cand
+            break
+    if t1 is None:
+        for b in arm.data.bones:
+            if "toe" in b.name.lower() and b.name.endswith(suffix):
+                t1 = b.name
+                break
+    if t1 is None:
+        return None, None
+    kids = list(arm.data.bones[t1].children)
+    t2 = kids[0].name if kids else None
+    return t1, t2
+
+
 def _ctx(arm):
     wm = bpy.context.window_manager
     win = bpy.context.window or (wm.windows[0] if len(wm.windows) else None)
@@ -265,12 +285,38 @@ def build(armature_name=None, tier="standard", fingers=None, jiggle=None,
                 made.append("FK_master")
             hd = (hb.tail - hb.head).normalized()
             perp = _perp_dir(hd)
+            # 位置：往后让开 gap；取向与 Hips 一致（否则局部复制旋转会反向）
             b.head = hb.head + perp * gap
-            b.tail = b.head + perp * 0.06      # 控制骨固定 6cm，间距只挪位置不放大
-            b.roll = 0.0
+            b.tail = b.head + hd * 0.06
+            b.roll = hb.roll
             b.use_connect = False
             b.use_deform = False
             b.parent = eb[hips].parent
+
+        # 脚趾联动控制骨（挂第 2 节脚趾骨，驱动其余）
+        for suffix in (".L", ".R"):
+            side = "L" if suffix == ".L" else "R"
+            t1, t2 = _toe_chain(arm, side)
+            if t1 is None:
+                continue
+            base = t2 or t1
+            sb = eb.get(base)
+            if sb is None:
+                continue
+            d = (sb.tail - sb.head).normalized()
+            perp = _perp_dir(d)
+            b = eb.get(f"FK_toe_link{suffix}") or eb.new(f"FK_toe_link{suffix}")
+            if b.name not in made:
+                made.append(b.name)
+            b.head = sb.head + perp * gap
+            if b.head.y < 0.0:
+                b.head += Vector((0.0, -b.head.y + gap * 0.2, 0.0))
+            b.tail = b.head + d * max((sb.tail - sb.head).length, 0.01)
+            b.roll = sb.roll
+            b.use_connect = False
+            b.use_deform = False
+            ankle_ctrl = f"FK_ankle{suffix}"
+            b.parent = eb[ankle_ctrl] if ankle_ctrl in eb else eb[base].parent
 
         for ctrl, src_key, parent in FK_CHAIN:
             mk(ctrl, src_key, parent, gap)
@@ -293,13 +339,17 @@ def build(armature_name=None, tier="standard", fingers=None, jiggle=None,
                     perp = _perp_dir(d)
                     b = eb.get(f"FK_finger_{fname}{suffix}") or eb.new(f"FK_finger_{fname}{suffix}")
                     made.append(b.name)
+                    # 位置：中节关节后方 gap（手柄不埋进手里）
                     b.head = sb.head + perp * gap
                     if b.head.y < 0.0:
                         b.head += Vector((0.0, -b.head.y + gap * 0.2, 0.0))
-                    b.tail = b.head + perp * 0.03
-                    b.roll = 0.0
+                    # 取向：与中节完全一致 → LOCAL 复制旋转方向不会反
+                    b.tail = b.head + d * max((sb.tail - sb.head).length, 0.008)
+                    b.roll = sb.roll
                     b.use_connect = False
                     b.use_deform = False
+                    # 位置/取向都对准第 2 根手指骨；但 parent 必须在链外，
+                    # 否则"链内的骨驱动链上的骨"会形成循环依赖，约束会被忽略
                     hand_ctrl = f"FK_hand{suffix}"
                     b.parent = eb[hand_ctrl] if hand_ctrl in eb else eb[src_name].parent
 
@@ -336,8 +386,8 @@ def build(armature_name=None, tier="standard", fingers=None, jiggle=None,
                 ctrl = f"FK_finger_{fname}{suffix}"
                 if ctrl not in arm.data.bones:
                     continue
-                # 中节吃满，近节吃一半（整根手指自然弯曲），远节跟随中节
-                for bone_name, infl in ((p2, 1.0), (p1, 0.5)):
+                # 中节是基准（控制骨就挂在它上面），只驱动近节和远节
+                for bone_name, infl in ((p1, 1.0), (p3, 1.0)):
                     if not bone_name or bone_name not in arm.data.bones:
                         continue
                     pb = arm.pose.bones[bone_name]
@@ -349,6 +399,26 @@ def build(armature_name=None, tier="standard", fingers=None, jiggle=None,
                     con.owner_space = con.target_space = 'LOCAL'
                     con.influence = infl
                     driven.append(bone_name)
+
+    # 脚趾联动：控制骨驱动脚趾链里"除基准节"以外的骨
+    for suffix in (".L", ".R"):
+        side = "L" if suffix == ".L" else "R"
+        t1, t2 = _toe_chain(arm, side)
+        ctrl = f"FK_toe_link{suffix}"
+        if t1 is None or ctrl not in arm.data.bones:
+            continue
+        for bone_name in (t1, t2):
+            if not bone_name or bone_name not in arm.data.bones:
+                continue
+            pb = arm.pose.bones[bone_name]
+            for old_c in [c for c in pb.constraints if c.name == "RP_toe_link"]:
+                pb.constraints.remove(old_c)
+            con = pb.constraints.new('COPY_ROTATION')
+            con.name = "RP_toe_link"
+            con.target, con.subtarget = arm, ctrl
+            con.owner_space = con.target_space = 'LOCAL'
+            con.influence = 1.0
+            driven.append(bone_name)
 
     # 根控制器带动胯
     hips = _resolve(arm, "Hips")
