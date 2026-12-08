@@ -51,6 +51,8 @@ README = """# rigify_pipeline · Blender 人物管线工具箱
 - **Blender**：5.2+（Python 3.13）
 - **许可**：GPL-3.0-or-later
 - **面板**：`视图3D ▸ 侧栏（N）▸ 管线`
+- **依赖**：`deps/` 里已带上 **MPFB 2.0.18**（必需）与 **MCP for Blender**（可选），
+  安装方式见 [`deps/README.md`](deps/README.md)
 
 ## 主要能力
 

@@ -1,4 +1,4 @@
-﻿__pycache__/
+__pycache__/
 *.py[cod]
 *.blend1
 *.blend2
@@ -7,4 +7,3 @@
 .DS_Store
 Thumbs.db
 *.log
-!deps/*.zip
