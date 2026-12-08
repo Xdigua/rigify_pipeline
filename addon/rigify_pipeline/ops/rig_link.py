@@ -114,9 +114,21 @@ def bind(mesh_name=None, armature_name=None, auto_weight="keep"):
             weighted = sum(1 for v in mesh.data.vertices if v.groups)
             auto_used = "ARMATURE_AUTO"
 
+        # 4.5) 手指权重按骨距细化 + 保留体积（抓握时关节不再塌成细杆）
+        hand_note = ""
+        try:
+            from ..pipeline.hand_weights import reweight_fingers
+            rw = reweight_fingers(mesh, arm)
+            if rw.get("ok"):
+                hand_note = f"手指权重重算 {rw.get('vertices')} 顶点"
+            mod.use_deform_preserve_volume = True
+        except Exception as exc:
+            hand_note = f"手指权重跳过（{type(exc).__name__}）"
+
         report.append({
             "mesh": mesh.name,
             "modifier": mod.name,
+            "hand_weights": hand_note,
             "removed_modifiers": removed,
             "groups_added": made,
             "groups_dropped": dropped,
@@ -272,6 +284,9 @@ CLASSES = (RP_OT_bind_rig,)
 
 
 def register_props():
+    bpy.types.Scene.rp_grip_deg = bpy.props.IntProperty(
+        name="弯曲总量", default=0, min=0, max=200,
+        description="0 = 用 1.20.0 原始分级（合计约 170°）；调小可让特写不那么干瘪")
     bpy.types.Scene.rp_ui_compact = bpy.props.BoolProperty(name="简洁界面", default=True)
     bpy.types.Scene.rp_ui_advanced = bpy.props.BoolProperty(name="进阶", default=False)
     bpy.types.Scene.rp_flow = bpy.props.EnumProperty(
@@ -285,6 +300,6 @@ def register_props():
 
 
 def unregister_props():
-    for n in ("rp_rig_pose", "rp_flow", "rp_ui_compact", "rp_ui_advanced"):
+    for n in ("rp_rig_pose", "rp_flow", "rp_ui_compact", "rp_ui_advanced", "rp_grip_deg"):
         if hasattr(bpy.types.Scene, n):
             delattr(bpy.types.Scene, n)

@@ -31,7 +31,6 @@ TOOLS = {
     "env_check": ("rp.env_check", (), "read"),
     "rig_unmute": ("rp.rig_unmute", ("armature_name",), "write"),
     "control_visible": ("rp.control_visible", ("mode", "xray", "set_xray"), "write"),
-    "hand_subdiv": ("rp.hand_subdiv", ("cuts", "mesh_name"), "write"),
     "finger_pose": ("rp.finger_pose", ("mode", "keyframe", "armature_name"), "write"),
     "face_reset": ("rp.face_reset", (), "write"),
     "face_mirror": ("rp.face_mirror", (), "write"),

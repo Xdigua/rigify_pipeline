@@ -363,9 +363,9 @@ def build(armature_name=None, tier="standard", fingers=None, jiggle=None,
                     b.head = sb.head + perp * gap
                     if b.head.y < 0.0:
                         b.head += Vector((0.0, -b.head.y + gap * 0.2, 0.0))
-                    # 上一方案：手柄垂直于手指（视觉上更清楚），roll 归零
-                    b.tail = b.head + perp * 0.03
-                    b.roll = 0.0
+                    # 取向与中节骨一致：转手柄本地 X = 绕真正铰链轴弯曲
+                    b.tail = b.head + d * max((sb.tail - sb.head).length, 0.008)
+                    b.roll = sb.roll
                     b.use_connect = False
                     b.use_deform = False
                     # 位置/取向都对准第 2 根手指骨；但 parent 必须在链外，
