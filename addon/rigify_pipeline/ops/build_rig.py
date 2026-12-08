@@ -83,6 +83,37 @@ def _resolve(arm, key):
     return None
 
 
+def _next_seg(arm, name):
+    """给一个指节骨名，返回它的下一节（找不到返回 None）。兼容 VRM / MMD。"""
+    cands = []
+    low = name.lower()
+    if "proximal" in low:
+        cands.append(name.replace("Proximal", "Intermediate").replace("proximal", "intermediate"))
+    if "intermediate" in low:
+        cands.append(name.replace("Intermediate", "Distal").replace("intermediate", "distal"))
+    if "metacarpal" in low:
+        cands.append(name.replace("Metacarpal", "Proximal").replace("metacarpal", "proximal"))
+    if "thumb" in low and "proximal" in low:
+        cands.append(name.replace("Proximal", "Distal").replace("proximal", "distal"))
+    for a, b in (("１", "２"), ("２", "３"), ("０", "１")):
+        if a in name:
+            cands.append(name.replace(a, b))
+    for c in cands:
+        if c in arm.data.bones:
+            return c
+    return None
+
+
+def _finger_chain(arm, finger, side):
+    """返回 (近节, 中节, 远节)；缺的节为 None。"""
+    root = _finger_root(arm, finger, side)
+    if root is None:
+        return None, None, None
+    mid = _next_seg(arm, root)
+    tip = _next_seg(arm, mid) if mid else None
+    return root, mid, tip
+
+
 def _finger_root(arm, finger, side):
     for suffix, vrm_l, mmd_l in FINGERS:
         if suffix != finger:
@@ -252,7 +283,9 @@ def build(armature_name=None, tier="standard", fingers=None, jiggle=None,
             for suffix in (".L", ".R"):
                 side = "L" if suffix == ".L" else "R"
                 for fname, _vrm, _mmd in FINGERS:
-                    src_name = _finger_root(arm, fname, side)
+                    p1, p2, p3 = _finger_chain(arm, fname, side)
+                    # 控制骨挂在"从手掌数第二根"上，没有中节就退回近节
+                    src_name = p2 or p1
                     if src_name is None or src_name not in eb:
                         continue
                     sb = eb[src_name]
@@ -299,17 +332,23 @@ def build(armature_name=None, tier="standard", fingers=None, jiggle=None,
         for suffix in (".L", ".R"):
             side = "L" if suffix == ".L" else "R"
             for fname, _vrm, _mmd in FINGERS:
-                src = _finger_root(arm, fname, side)
+                p1, p2, p3 = _finger_chain(arm, fname, side)
                 ctrl = f"FK_finger_{fname}{suffix}"
-                if src is None or ctrl not in arm.data.bones:
+                if ctrl not in arm.data.bones:
                     continue
-                pb = arm.pose.bones[src]
-                con = pb.constraints.new('COPY_ROTATION')
-                con.name = "RP_fk_finger"
-                con.target, con.subtarget = arm, ctrl
-                con.owner_space = con.target_space = 'LOCAL'
-                con.influence = 1.0
-                driven.append(src)
+                # 中节吃满，近节吃一半（整根手指自然弯曲），远节跟随中节
+                for bone_name, infl in ((p2, 1.0), (p1, 0.5)):
+                    if not bone_name or bone_name not in arm.data.bones:
+                        continue
+                    pb = arm.pose.bones[bone_name]
+                    for old in [c for c in pb.constraints if c.name.startswith("RP_fk_finger")]:
+                        pb.constraints.remove(old)
+                    con = pb.constraints.new('COPY_ROTATION')
+                    con.name = "RP_fk_finger"
+                    con.target, con.subtarget = arm, ctrl
+                    con.owner_space = con.target_space = 'LOCAL'
+                    con.influence = infl
+                    driven.append(bone_name)
 
     # 根控制器带动胯
     hips = _resolve(arm, "Hips")

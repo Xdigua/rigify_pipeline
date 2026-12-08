@@ -262,6 +262,10 @@ GPL-3.0-or-later（`LICENSE`）。二次分发请保持开源并保留声明。
 
     write("CHANGELOG.md", f"""# 更新记录
 
+## 1.20.7
+- 手指控制骨改挂「从手掌数第二根」：中节 100% + 近节 50%，转手柄整根手指自然卷曲
+- 新增 `_finger_chain` / `_next_seg`，兼容 VRM（Proximal/Intermediate/Distal）与 MMD（人指１/２/３）
+
 ## 1.20.6
 - 修「骨架」面板 `NameError: name 'top' is not defined`（删一键流程时误删 box 定义）
 - 把 `rp_flow / rp_ui_compact / rp_ui_advanced` 迁到 rig_link，面板不再缺属性
