@@ -139,7 +139,9 @@ class RP_PT_model(bpy.types.Panel):
                 r2.operator("rp.asset_import", text="导入选中", icon='IMPORT')
                 r2.operator("rp.asset_import_all", text="全部导入", icon='DUPLICATE')
             box.prop(sc, "rp_model_mode", text="模式")
-            box.operator("rp.model_sources", text="列出可用来源", icon='FILEBROWSER')
+            r = box.row(align=True)
+            r.operator("rp.model_sources", text="列出可用来源", icon='FILEBROWSER')
+            r.operator("rp.env_check", text="环境体检", icon='CHECKMARK')
 
         def _generate(box):
             box.prop(sc, "rp_gen_pose", text="姿态")

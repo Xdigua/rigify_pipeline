@@ -30,6 +30,7 @@ TOOLS = {
     "smooth_hand_weights": ("rp.smooth_hand_weights", ("mesh_name", "iterations", "factor", "reach", "dry_run", "bones"), "write"),
     "merge_pad_weights": ("rp.merge_pad_weights", ("mesh_name", "dry_run"), "write"),
     "prune_weights": ("rp.prune_weights", ("mesh_name", "bone_ratio", "height_ratio", "dry_run"), "write"),
+    "env_check": ("rp.env_check", (), "read"),
     "rig_unmute": ("rp.rig_unmute", ("armature_name",), "write"),
     "control_visible": ("rp.control_visible", ("mode", "xray", "set_xray"), "write"),
     "finger_pose": ("rp.finger_pose", ("mode", "keyframe", "armature_name"), "write"),

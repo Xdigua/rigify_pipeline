@@ -141,6 +141,11 @@ class RP_OT_make_vrm_human(bpy.types.Operator):
         if self.mode != 'model' or want_t:
             argv += ["--pose", self.pose]
         report = mk.make_vrm_human(argv)
+        if report.get("ok") is False:
+            from .base import store
+            store(report)
+            self.report({'ERROR'}, report.get("error", "生成失败") + " ｜ " + (report.get("hint") or ""))
+            return {'CANCELLED'}
         if self.bones65 and self.mode != 'model' and report.get("vrm_rig"):
             from . import rig_standard
             rep65 = rig_standard.fix(report["vrm_rig"])

@@ -23,9 +23,26 @@ ROOT = Path(__file__).resolve().parents[2]
 SRC = ROOT / "blender_addon" / "rigify_pipeline"
 ADDON_NAME = "rigify_pipeline"
 
-CANDIDATES = (
-    Path(os.environ.get("APPDATA", "")) / "Blender Foundation" / "Blender" / "5.2" / "scripts" / "addons",
-    Path(os.environ.get("APPDATA", "")) / "Blender Foundation" / "Blender" / "4.2" / "scripts" / "addons",
+def _version_dirs():
+    """按版本号从新到旧列出 %APPDATA%/Blender Foundation/Blender/<ver>/scripts/addons。"""
+    base = Path(os.environ.get("APPDATA", "")) / "Blender Foundation" / "Blender"
+    out = []
+    if base.is_dir():
+        for d in sorted(base.iterdir(), reverse=True):
+            if not d.is_dir():
+                continue
+            try:
+                key = tuple(int(x) for x in d.name.split("."))
+            except Exception:
+                continue
+            cand = d / "scripts" / "addons"
+            out.append((key, cand))
+    out.sort(key=lambda kv: kv[0], reverse=True)
+    return [c for _k, c in out]
+
+
+CANDIDATES = tuple(_version_dirs()) or (
+    Path(os.environ.get("APPDATA", "")) / "Blender Foundation" / "Blender" / "5.3" / "scripts" / "addons",
 )
 
 

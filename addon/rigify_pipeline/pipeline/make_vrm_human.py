@@ -192,6 +192,23 @@ def _ctx_override():
     return dict(window=win, screen=screen, area=area, region=region)
 
 
+def mpfb_available():
+    """MPFB 是否真的可用（扩展已装并启用，或脚本路径里能 import 到）。"""
+    try:
+        if not hasattr(bpy.ops, "mpfb"):
+            return False
+        return hasattr(bpy.ops.mpfb, "create_human")
+    except Exception:
+        return False
+
+
+def mpfb_hint():
+    """给用户的下一步：三条都能装回 MPFB。"""
+    return ("① 偏好设置 ▸ 文件路径 ▸ 脚本 ▸ 添加 `D:\\Blender Plugin\\my_scripts` 然后重启；"
+            "② 或 偏好设置 ▸ 获取扩展 ▸ 从磁盘安装 ▸ 选 `mpfb-2.0.18.zip`；"
+            "③ 或联网从 extensions.blender.org 搜 MPFB 安装（需先启用「在线访问」）")
+
+
 def safe_op(op, **kwargs):
     """在完整上下文里执行 bpy.ops；无法补上下文时直接调用（面板场景）。"""
     ov = _ctx_override()
@@ -711,6 +728,12 @@ def _apply_targets(human, spec):
 
 def make_vrm_human(argv=None):
     """跑完整流程并返回 report dict（供插件算子/命令行共用）。"""
+    if not mpfb_available():
+        return {"ok": False,
+                "error": "未检测到 MPFB2（bpy.ops.mpfb.create_human 不存在）",
+                "hint": mpfb_hint(),
+                "steps": [],
+                "blender": tuple(bpy.app.version)}
     if argv is None:
         argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     ap = argparse.ArgumentParser()
@@ -784,6 +807,7 @@ def make_vrm_human(argv=None):
         if args.export:
             report["export_error"] = "model_only 不导出（.vrm 需要人形骨架）"
         print("VRM_HUMAN " + json.dumps(report, ensure_ascii=False)[:4000])
+        report["ok"] = True
         if args.record:
             with open(args.record, "w", encoding="utf-8") as fh:
                 json.dump(report, fh, ensure_ascii=False, indent=2)
@@ -855,6 +879,7 @@ def make_vrm_human(argv=None):
             report["export_error"] = f"{type(exc).__name__}: {exc}"
 
     print("VRM_HUMAN " + json.dumps(report, ensure_ascii=False)[:4000])
+    report["ok"] = True
     if args.record:
         with open(args.record, "w", encoding="utf-8") as fh:
             json.dump(report, fh, ensure_ascii=False, indent=1)

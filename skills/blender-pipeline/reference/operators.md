@@ -36,6 +36,7 @@ result = json.loads(bpy.context.scene["rp_last_json"])["result"]
 | `clean_white_model` | `rp.clean_white_model` | 一键白模清理 | bake_shape_keys, keep_eye_parts | 写 |
 | `control_visible` | `rp.control_visible` | 显示/隐藏控制手柄 | mode, xray, set_xray | 写 |
 | `doctor` | `rp.doctor` | 体检（缺什么、怎么补） | — | 读 |
+| `env_check` | `rp.env_check` | 环境体检 | — | 读 |
 | `face_keys` | `rp.face_keys` | 建表情键 | mesh_name, blink_strength, mouth_drop, smile_lift | 写 |
 | `face_mirror` | `rp.face_mirror` | 左 → 右 同步 | — | 写 |
 | `face_pose` | `rp.face_pose` | 表情姿态 | blink, mouth, smile, keyframe | 写 |
@@ -116,6 +117,7 @@ result = json.loads(bpy.context.scene["rp_last_json"])["result"]
 | `rp.clean_white_model` | 一键白模清理 | 删辅助几何体 → 清材质槽 → 建哑光白材质(#EEEEEE/粗糙0.85/金属0) → 多次 Purge |
 | `rp.control_visible` | 显示/隐藏控制手柄 | 一键显隐 IK/FK 控制骨（含自定义形状手柄），并可开 X-Ray |
 | `rp.doctor` | 体检（缺什么、怎么补） | 10 项前置检查（含图标与参数一致性），逐条给出「缺什么 / 怎么补」；不知道哪步报错时先点这个 |
+| `rp.env_check` | 环境体检 | 检查 MPFB2 / MMD Tools / VRM 是否可用（区分未安装与未启用） |
 | `rp.face_keys` | 建表情键 | 按头部区域生成 眨眼/张嘴/微笑 形态键，并接到 rp_blink / rp_mouth / rp_smile 驱动 |
 | `rp.face_mirror` | 左 → 右 同步 | 把每个左侧滑条的值复制到右侧，做左右对称的脸 |
 | `rp.face_pose` | 表情姿态 | 直接设置 rp_blink / rp_mouth / rp_smile 三个属性并插帧 |
