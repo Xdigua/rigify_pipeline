@@ -41,6 +41,8 @@ result = json.loads(bpy.context.scene["rp_last_json"])["result"]
 | `face_mirror` | `rp.face_mirror` | 左 → 右 同步 | — | 写 |
 | `face_pose` | `rp.face_pose` | 表情姿态 | blink, mouth, smile, keyframe | 写 |
 | `face_reset` | `rp.face_reset` | 面部全部回到 0.5 | — | 写 |
+| `face_target_list` | `rp.face_target_list` | 列出 MPFB 表情 target | — | 读 |
+| `face_targets` | `rp.face_targets` | 建表情键（MPFB target） | preset, target_name, scale, mesh_name | 写 |
 | `finger_corrective` | `rp.finger_corrective` | 手指校正形变（建键） | mesh_name, inflate, families | 写 |
 | `finger_pose` | `rp.finger_pose` | 手指姿态 | mode, keyframe, armature_name | 写 |
 | `fit_garment` | `rp.fit_garment` | 服装/头发贴合 | offset | 写 |
@@ -120,6 +122,8 @@ result = json.loads(bpy.context.scene["rp_last_json"])["result"]
 | `rp.face_mirror` | 左 → 右 同步 | 把每个左侧滑条的值复制到右侧，做左右对称的脸 |
 | `rp.face_pose` | 表情姿态 | 直接设置 rp_blink / rp_mouth / rp_smile 三个属性并插帧 |
 | `rp.face_reset` | 面部全部回到 0.5 | 把⑤ 捏脸里所有滑条重置成中性（0.5），不加载任何面部 target |
+| `rp.face_target_list` | 列出 MPFB 表情 target | 只读：列出可用的 MPFB 表情 target 名 |
+| `rp.face_targets` | 建表情键（MPFB target） | 用 MPFB 自带 target 生成真实的眨眼/张嘴/微笑形态键 |
 | `rp.finger_corrective` | 手指校正形变（建键） | 给每个指关节建一个"补肉"形态键，消掉 60°~90° 弯曲时的折痕；不用 driver，摆好姿势后用「按姿势写值」一键求解 |
 | `rp.finger_pose` | 手指姿态 | 把手指摆成抓握或展开 |
 | `rp.fit_garment` | 服装/头发贴合 | 把身体的权重迁移到选中的衣服/头发上，并绑到同一骨架 |

@@ -262,6 +262,12 @@ GPL-3.0-or-later（`LICENSE`）。二次分发请保持开源并保留声明。
 
     write("CHANGELOG.md", f"""# 更新记录
 
+## 1.20.5
+- 表情改用 MPFB target（eye-closure / mouth-open / mouth-corner-puller）：眨眼只动眼睑 115 顶点
+- 新增 `rp.face_targets` / `rp.face_target_list`；面板加「全开预览 / 清零」
+- 面板对新场景属性做 getattr 兜底（旧注册残留也不报错）
+- 静态检查新增「面板设置算子属性必须存在」
+
 ## 1.20.4
 - 给模型建骨架：T/A 姿态自动判定 + 模板同姿态生成（匹配度 5-6°）
 - 恢复「加抖动骨」按钮（修 EDIT 模式缺失的 RuntimeError）

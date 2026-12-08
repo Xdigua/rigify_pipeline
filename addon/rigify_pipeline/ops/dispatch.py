@@ -25,6 +25,8 @@ TOOLS = {
     "fit_garment": ("rp.fit_garment", ("offset",), "write"),
     "physics_native": ("rp.physics_native", ("stiffness", "damping", "mass", "size", "clear_first"), "write"),
     "physics_native_clear": ("rp.physics_native_clear", (), "write"),
+    "face_targets": ("rp.face_targets", ("preset", "target_name", "scale", "mesh_name"), "write"),
+    "face_target_list": ("rp.face_target_list", (), "read"),
     "face_keys": ("rp.face_keys", ("mesh_name", "blink_strength", "mouth_drop", "smile_lift"), "write"),
     "face_pose": ("rp.face_pose", ("blink", "mouth", "smile", "keyframe"), "write"),
     "smooth_hand_weights": ("rp.smooth_hand_weights", ("mesh_name", "iterations", "factor", "reach", "dry_run", "bones"), "write"),

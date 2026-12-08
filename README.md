@@ -3,7 +3,7 @@
 把「建人物 → 调体型 → 绑骨架 → 修权重 → 手型/表情 → 体检」收成一套 Blender 插件算子（`rp.*`），
 配套 MCP 工具表、命令行脚本与中文文档。
 
-- **插件版本**：1.20.4
+- **插件版本**：1.20.5
 - **Blender**：5.2+（Python 3.13）
 - **许可**：GPL-3.0-or-later
 - **面板**：`视图3D ▸ 侧栏（N）▸ 管线`
@@ -29,7 +29,7 @@
 ## 安装
 
 1. 装插件（二选一）
-   - 直接装包：Blender ▸ 偏好设置 ▸ 插件 ▸ 安装 ▸ 选 `addon/dist/rigify_pipeline-1.20.4.zip`
+   - 直接装包：Blender ▸ 偏好设置 ▸ 插件 ▸ 安装 ▸ 选 `addon/dist/rigify_pipeline-1.20.5.zip`
    - 或用源码：把 `addon/rigify_pipeline/` 复制到
      `%APPDATA%\Blender Foundation\Blender\5.2\scripts\addons\`
 2. 启用插件：偏好设置 ▸ 插件 ▸ 搜索「管线」

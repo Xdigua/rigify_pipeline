@@ -340,10 +340,10 @@ class RP_PT_rig(bpy.types.Panel):
 
         def _bind(box):
             row0 = box.row(align=True)
-            row0.prop(sc, "rp_rig_pose", text="骨架姿态")
+            row0.prop(sc, "rp_rig_pose", text="骨架姿态") if hasattr(sc, "rp_rig_pose") else None
             op0 = row0.operator("rp.rig_from_mesh", text="★ 给模型建骨架",
                                 icon='OUTLINER_OB_ARMATURE')
-            op0.pose = sc.rp_rig_pose
+            op0.pose = getattr(sc, "rp_rig_pose", "auto")
             r = box.row(align=True)
             r.operator("rp.build_rig", text="建 FK 骨架", icon='ARMATURE_DATA')
             r.operator("rp.build_ik_rig", text="建 IK 骨架", icon='CON_ARMATURE')
@@ -428,9 +428,9 @@ class RP_PT_rig(bpy.types.Panel):
             rv.operator("rp.control_visible", text="隐藏手柄", icon='HIDE_ON').mode = 'hide'
             rv.operator("rp.rig_unmute", text="解冻", icon='UNLOCKED')
             rj = box.row(align=True)
-            rj.prop(sc, "rp_jiggle_part", text="")
+            rj.prop(sc, "rp_jiggle_part", text="") if hasattr(sc, "rp_jiggle_part") else None
             oj = rj.operator("rp.add_jiggle_bones", text="加抖动骨", icon='MOD_SIMPLEDEFORM')
-            oj.parts = sc.rp_jiggle_part
+            oj.parts = getattr(sc, "rp_jiggle_part", "both")
             op = box.operator("rp.build_ik_rig", text="★ 建 IK 控制骨架", icon='CON_ARMATURE')
             op.foot_ik = sc.rp_ik_foot
             op.hand_ik = sc.rp_ik_hand
@@ -721,8 +721,14 @@ class RP_PT_detail(bpy.types.Panel):
 
         # —— 表情
         box = col.box()
-        box.label(text="表情（形态键 + 驱动）", icon='FACE_MAPS')
-        op2 = box.operator("rp.face_keys", text="★ 建表情键", icon='SHAPEKEY_DATA')
+        box.label(text="表情（MPFB target）", icon='FACE_MAPS')
+        opT = box.operator("rp.face_targets", text="★ 建表情键（MPFB target）", icon='SHAPEKEY_DATA')
+        opT.preset = "basic"
+        opT.scale = 1.0
+        rt = box.row(align=True)
+        rt.operator("rp.face_target_list", text="列出 target", icon='VIEWZOOM')
+        box.label(text="几何推测版（备用）", icon='INFO')
+        op2 = box.operator("rp.face_keys", text="建几何表情键", icon='SHAPEKEY_DATA')
         op2.blink_strength = sc.rp_face_blink
         op2.mouth_drop = sc.rp_face_mouth
         op2.smile_lift = sc.rp_face_smile
