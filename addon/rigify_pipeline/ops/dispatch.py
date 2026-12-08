@@ -52,7 +52,6 @@ TOOLS = {
     "asset_objects": ("rp.asset_objects", ("blend_path",), "read"),
     "rig_from_mesh": ("rp.rig_from_mesh", ("mesh_name", "bones65"), "write"),
     "bind_rig": ("rp.bind_rig", ("mesh_name", "auto_weight"), "write"),
-    "rig_mode_switch": ("rp.rig_mode_switch", ("mode", "build_missing"), "write"),
     "workflow_run": ("rp.workflow_run", ("fill_65", "prebend", "twist", "ik",
                                           "foot_ik", "hand_ik", "target"), "write"),
     "ik_switch": ("rp.ik_switch", ("limb", "side", "on"), "write"),

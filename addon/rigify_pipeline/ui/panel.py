@@ -346,9 +346,6 @@ class RP_PT_rig(bpy.types.Panel):
             r.operator("rp.build_rig", text="建 FK 骨架", icon='ARMATURE_DATA')
             r.operator("rp.build_ik_rig", text="建 IK 骨架", icon='CON_ARMATURE')
             box.operator("rp.bind_rig", text="绑定到模型", icon='LINKED')
-            r2 = box.row(align=True)
-            r2.operator("rp.rig_mode_switch", text="切 IK", icon='CON_KINEMATIC').mode = 'ik'
-            r2.operator("rp.rig_mode_switch", text="切 FK", icon='CON_FOLLOWPATH').mode = 'fk'
 
         def _rig(box):
             row = box.row(align=True)

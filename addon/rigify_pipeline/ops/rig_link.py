@@ -268,24 +268,4 @@ class RP_OT_bind_rig(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class RP_OT_rig_mode_switch(bpy.types.Operator):
-    bl_idname = "rp.rig_mode_switch"
-    bl_label = "IK/FK 切换"
-    bl_description = "在建好的 FK 层与 IK 层之间切换：缺层自动补建，切换时隐藏另一层并静音它的约束"
-    bl_options = {'REGISTER', 'UNDO'}
-
-    mode: bpy.props.EnumProperty(name="模式", default='ik',
-                                 items=[('ik', "IK", ""), ('fk', "FK", "")])
-    build_missing: bpy.props.BoolProperty(name="缺层自动建", default=True)
-
-    def execute(self, context):
-        rep = switch_mode(self.mode, None, self.build_missing)
-        store(rep)
-        if not rep.get("ok"):
-            self.report({'ERROR'}, rep.get("error", "失败"))
-            return {'CANCELLED'}
-        self.report({'INFO'}, rep["summary"])
-        return {'FINISHED'}
-
-
-CLASSES = (RP_OT_bind_rig, RP_OT_rig_mode_switch)
+CLASSES = (RP_OT_bind_rig,)

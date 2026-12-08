@@ -262,7 +262,10 @@ GPL-3.0-or-later（`LICENSE`）。二次分发请保持开源并保留声明。
 
     write("CHANGELOG.md", f"""# 更新记录
 
-## 1.20.2
+## 1.20.3
+- 移除「切 IK / 切 FK」按钮与算子 
+p.rig_mode_switch（建 IK / 建 FK 骨架保留）
+
 - 修 
 p.make_vrm_human 的 UnboundLocalError: store（函数内 import 遮蔽了模块级导入）
 - udit_static.py 新增「函数内 import 遮蔽模块级符号」检查，顺手修掉 rig_prep / make_vrm_controls 两处同类隐患
