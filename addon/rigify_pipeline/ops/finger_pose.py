@@ -90,6 +90,113 @@ class RP_OT_hand_subdiv(bpy.types.Operator):
         return {'FINISHED'}
 
 
+def prepare_hand_once(mesh, arm, cuts=2, smooth=0.6, blend=0.55):
+    """手指平滑细分 + 按骨距重算权重，只做一次（网格上打标记）。"""
+    if mesh is None or arm is None or mesh.type != 'MESH':
+        return {"ok": False, "error": "缺网格或骨架"}
+    if mesh.get("rp_hand_ready"):
+        return {"ok": True, "skipped": True, "summary": "手部已预处理"}
+
+    import bmesh
+    keys = ("index", "middle", "ring", "little", "thumb")
+    gi = {g.index for g in mesh.vertex_groups if any(k in g.name.lower() for k in keys)}
+    if not gi:
+        return {"ok": False, "error": "没有手指权重组"}
+    verts = [v.index for v in mesh.data.vertices
+             if any(g.group in gi and g.weight > 0.05 for g in v.groups)]
+    if not verts:
+        return {"ok": False, "error": "没有手指权重顶点"}
+
+    before = len(mesh.data.vertices)
+    bm = bmesh.new()
+    bm.from_mesh(mesh.data)
+    bm.verts.ensure_lookup_table()
+    vset = set(verts)
+    faces = [f for f in bm.faces if all(v.index in vset for v in f.verts)]
+    if faces:
+        bmesh.ops.subdivide_edges(bm, edges=list({e for f in faces for e in f.edges}),
+                                  cuts=cuts, use_grid_fill=True, smooth=smooth,
+                                  smooth_falloff='LINEAR')
+    bm.to_mesh(mesh.data)
+    bm.free()
+    mesh.data.update()
+
+    # 按"点到骨骼线段距离"重算手指权重
+    segs = {}
+    for g in mesh.vertex_groups:
+        if not any(k in g.name.lower() for k in keys):
+            continue
+        bn = arm.data.bones.get(g.name)
+        if bn is None:
+            continue
+        segs[g.index] = (arm.matrix_world @ bn.head_local, arm.matrix_world @ bn.tail_local)
+
+    if segs:
+        # 骨骼元信息：属于哪根手指、哪一侧
+        def bone_meta(name):
+            low = name.lower()
+            finger = next((k for k in keys if k in low), "?")
+            side = "L" if (low.endswith(".l") or "left" in low) else "R"
+            return finger, side
+
+        meta = {k: bone_meta(mesh.vertex_groups[k].name) for k in segs}
+        mw = mesh.matrix_world
+        co = [mw @ v.co for v in mesh.data.vertices]
+        radius = {k: max(0.004, (b - a).length * 0.55) for k, (a, b) in segs.items()}
+
+        def seg_dist(pt, a, b):
+            ab = b - a
+            t = 0.0 if ab.length_squared < 1e-12 else max(0.0, min(1.0, (pt - a).dot(ab) / ab.length_squared))
+            return (pt - (a + ab * t)).length
+
+        for vi in range(len(co)):
+            pt = co[vi]
+            # 先找最近的手指骨 → 决定这根顶点属于哪根手指
+            nearest, nd = None, 1e9
+            for k, (a, b) in segs.items():
+                d = seg_dist(pt, a, b)
+                if d < nd:
+                    nearest, nd = k, d
+            if nearest is None or nd > 0.02:
+                continue
+            my_finger, my_side = meta[nearest]
+            # 只允许同指同侧的骨参与
+            allowed = {k: seg_dist(pt, *segs[k]) for k in segs
+                       if meta[k] == (my_finger, my_side)}
+            if not allowed:
+                continue
+            ws = {}
+            for k, d in allowed.items():
+                r = radius[k] * (1.0 + blend)
+                if d <= r:
+                    w = (1.0 - d / r) ** 1.5
+                    if w > 1e-4:
+                        ws[k] = w
+            if not ws:
+                ws = {nearest: 1.0}
+            tot = sum(ws.values())
+            for k in segs:
+                if k in ws:
+                    continue
+                try:
+                    mesh.vertex_groups[k].remove([vi])
+                except Exception:
+                    pass
+            for k, w in ws.items():
+                mesh.vertex_groups[k].add([vi], w / tot, 'REPLACE')
+
+    for md in mesh.modifiers:
+        if md.type == 'ARMATURE':
+            md.use_deform_preserve_volume = True
+    try:
+        bpy.ops.object.vertex_group_normalize_all(group_select_mode='ALL', lock_active=False)
+    except Exception:
+        pass
+    mesh["rp_hand_ready"] = 1
+    return {"ok": True, "before": before, "after": len(mesh.data.vertices),
+            "summary": f"手部预处理：{before}→{len(mesh.data.vertices)} 顶点"}
+
+
 def smooth_hand_weights(mesh_name=None, armature_name=None, factor=0.8, repeat=6):
     """只对手部（手指骨有权重的顶点）做权重平滑，缓解关节处的细杆/塌陷变形。"""
     arm = pick_armature(armature_name)
@@ -228,6 +335,23 @@ def apply_finger_pose(armature_name=None, mode="grip", keyframe=False, curl_deg=
             pb.rotation_quaternion = Quaternion(axis, sign * ang * scale)
         bpy.context.view_layer.update()
 
+    def palm_axis(side):
+        """掌心法线（世界），拇指对掌与手指汇聚都绕它转。"""
+        hand = arm.pose.bones.get(f"Hand.{side}")
+        if hand is None:
+            return Vector((0.0, 1.0, 0.0))
+        m = arm.matrix_world @ hand.bone.matrix_local
+        return (m.to_3x3() @ Vector((0.0, 0.0, 1.0))).normalized()
+
+    def extra_rot(pb, world_axis, deg, side):
+        """在已有姿态上再叠加一个绕世界轴的旋转（换到骨骼本地）。"""
+        rot = (arm.matrix_world @ pb.bone.matrix_local).to_3x3()
+        local = rot.inverted() @ world_axis
+        if local.length < 1e-6:
+            return
+        q = Quaternion(local.normalized(), math.radians(deg))
+        pb.rotation_quaternion = pb.rotation_quaternion @ q
+
     touched, detail = 0, {}
     for (side, finger), chain in chains.items():
         chain = sorted(chain, key=depth)
@@ -260,6 +384,7 @@ def apply_finger_pose(armature_name=None, mode="grip", keyframe=False, curl_deg=
             continue
         _, axis, sign = best
         curl(drive, axis, sign, 1.0)
+        # 拇指对掌/手指汇聚都试过，实测会让指节互相穿插，这里不再叠加
         ref = center if center is not None else arm.matrix_world @ chain[0].head
         detail[f"{finger}.{side}"] = round((tip_of(chain) - ref).length, 3)
         detail[f"{finger}.{side}.axis"] = ("X" if axis.x else "Z") + ("+" if sign > 0 else "-")
@@ -271,6 +396,14 @@ def apply_finger_pose(armature_name=None, mode="grip", keyframe=False, curl_deg=
 
     smooth_msg = ""
     if grip:
+        try:
+            mesh = next((o for o in bpy.data.objects if o.type == 'MESH'
+                         and any(m.type == 'ARMATURE' for m in o.modifiers)), None)
+            prep = prepare_hand_once(mesh, arm)
+            if prep.get("ok") and not prep.get("skipped"):
+                smooth_msg = prep.get("summary", "")
+        except Exception as exc:
+            smooth_msg = f"（预处理异常：{exc}）"
         try:
             enable_preserve_volume(None, True)
         except Exception:
