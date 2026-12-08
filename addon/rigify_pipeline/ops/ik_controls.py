@@ -420,8 +420,15 @@ def build_ik_rig(armature_name=None, foot_ik=True, hand_ik=False, spine_controls
         knee_h = head_of(f"leg_{side}")
         if foot_h is None:
             continue
+        # 脚掌滚动：球关节（脚趾根）为枢轴；IK 脚控制骨挂它下面 → 转它=抬脚跟
+        toe_b = bones.get(roles.get(f"toe_{side}") or "")
+        ball_h = Vector(toe_b.head_local) if toe_b is not None \
+            else foot_h + front_of(side) * (size * 0.12)
+        roll_bone = f"{IK_PREFIX}footroll.{side}"
+        specs.append((roll_bone, ball_h,
+                      ball_h + Vector((0, 0, size * 0.03)), f"{CTRL_PREFIX}root"))
         specs.append((f"{IK_PREFIX}foot.{side}", foot_h,
-                      foot_h + Vector((0, -size * 0.12, 0)), f"{CTRL_PREFIX}root"))
+                      foot_h + Vector((0, -size * 0.12, 0)), roll_bone))
         if knee_h is not None:
             front = front_of(side)
             pole_h = knee_h + front * (size * 0.18)      # 关键：不能与膝同点
@@ -520,6 +527,31 @@ def build_ik_rig(armature_name=None, foot_ik=True, hand_ik=False, spine_controls
         if pole in arm.pose.bones:
             con.pole_target = arm
             con.pole_subtarget = pole
+        # 脚趾反向抵消滚动量（脚尖贴地）
+        roll_ctrl = f"{IK_PREFIX}footroll.{side}"
+        toe_name = roles.get(f"toe_{side}")
+        if toe_name and roll_ctrl in arm.pose.bones:
+            tp = arm.pose.bones.get(toe_name)
+            if tp is not None:
+                # 两套反向约束同时开会互相打架：默认 IK 生效、FK 静音，
+                # 具体由 set_ik_switch 按 IK 开/关切换
+                for c in tp.constraints:
+                    if c.name == "RP_toeflat":
+                        c.mute = True
+                    if c.name == "RP_ik_toeflat":
+                        c.mute = False
+                for c in [c for c in tp.constraints if c.name == "RP_ik_toeflat"]:
+                    tp.constraints.remove(c)
+                tf = tp.constraints.new('COPY_ROTATION')
+                tf.name = "RP_ik_toeflat"
+                tf.target = arm
+                tf.subtarget = roll_ctrl
+                tf.owner_space = tf.target_space = 'LOCAL'
+                tf.mix_mode = 'ADD'
+                tf.use_x, tf.use_y, tf.use_z = False, False, True
+                tf.invert_z = True
+                tf.influence = 1.0
+
         # 脚掌跟着脚控制器转
         foot_pb = arm.pose.bones.get(foot)
         if foot_pb is not None:
@@ -682,6 +714,13 @@ def build_ik_rig(armature_name=None, foot_ik=True, hand_ik=False, spine_controls
         out["widgets"] = sorted(shapes)
 
     out["bound"] = bound
+    # 建完默认按 IK 生效处理：FK 脚掌/脚趾约束静音，避免两套叠加
+    for _side in ("L", "R"):
+        try:
+            set_ik_switch(arm.name, limb="foot", side=_side, on=True)
+        except Exception:
+            pass
+
     out["hierarchy"] = {n: (arm.data.bones[n].parent.name if arm.data.bones.get(n) and
                             arm.data.bones[n].parent else None) for n in made}
     return out
@@ -774,6 +813,25 @@ def set_ik_switch(armature_name=None, limb="foot", side="L", on=True):
                     pass
                 c.influence = value
                 changed.append(f"{c.name}={value:.0f}")
+    # 脚掌滚动的脚趾反向约束要跟着 IK 开关走（两套不能同时生效）
+    if limb == "foot":
+        toe_name = f"Toes.{side}"
+        toe_pb = arm.pose.bones.get(toe_name)
+        if toe_pb is not None:
+            for c in toe_pb.constraints:
+                if c.name == "RP_toeflat":
+                    c.mute = bool(on)
+                elif c.name == "RP_ik_toeflat":
+                    c.mute = not bool(on)
+        # 脚掌上也别让两套约束同时生效（FK 与 IK 各管一半才是对的）
+        foot_pb = arm.pose.bones.get(f"Foot.{side}")
+        if foot_pb is not None:
+            for c in foot_pb.constraints:
+                if c.name == "RP_ik_foot_rot":
+                    c.mute = not bool(on)
+                elif c.name in ("RP_fk_ctl", "RP_fk_loc"):
+                    c.mute = bool(on)
+
     if not changed:
         return {"ok": False, "armature": arm.name, "switch": key,
                 "error": "这条肢体还没有 IK 约束（先点「★ 建 IK 控制骨架」）",

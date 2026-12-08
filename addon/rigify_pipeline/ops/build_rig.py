@@ -64,7 +64,8 @@ FINGERS = [
     ("thumb", "leftThumbMetacarpal", "左親指０"),
     ("index", "leftIndexProximal", "左人指１"),
     ("middle", "leftMiddleProximal", "左中指１"),
-    ("ringlittle", "leftRingProximal", "左薬指１"),   # 无名指+小指合并成一个手柄
+    ("ring", "leftRingProximal", "左薬指１"),
+    ("little", "leftLittleProximal", "左小指１"),
 ]
 
 
